@@ -1,0 +1,11 @@
+.work/
+.env*
+!.env.example
+.dev.vars*
+node_modules/
+dist/
+.wrangler/
+*.zip
+*.log
+data/
+

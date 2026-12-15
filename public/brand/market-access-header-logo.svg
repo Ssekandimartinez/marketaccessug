@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 280" role="img" aria-label="Market Access UG — Buy, Sell, Promote">
+<g transform="translate(0,21) scale(.78)"><path d="M44 199 V53 H83 L134 122 L185 53 H222 V199 H183 V115 L134 180 L84 115 V199 Z" fill="#058ED8"/>
+<path d="M181 199 L252 53 H301 L371 199 H323 L276 102 L231 199 Z" fill="#FF7500"/>
+<path d="M168 207 Q258 101 397 78 Q296 116 215 207 Z" fill="#FF7500"/></g>
+<rect x="337" y="41" width="3" height="181" fill="#E2E8F0"/>
+<text x="370" y="112" fill="#058ED8" font-family="DejaVu Sans, Arial, sans-serif" font-weight="900" font-size="82" letter-spacing="-3">MARKET</text>
+<text x="370" y="198" fill="#FF7500" font-family="DejaVu Sans, Arial, sans-serif" font-weight="900" font-size="78" letter-spacing="-3">ACCESS</text>
+<rect x="714" y="137" rx="22" width="124" height="70" fill="#058ED8"/>
+<text x="730" y="191" fill="#FFFFFF" font-family="DejaVu Sans, Arial, sans-serif" font-weight="900" font-size="54">UG</text>
+<path d="M380 243 H420 M800 243 H842" stroke="#FF7500" stroke-width="6" stroke-linecap="round"/>
+<text x="437" y="257" fill="#112D50" font-family="DejaVu Sans, Arial, sans-serif" font-style="italic" font-weight="700" font-size="33">Buy, Sell, Promote</text>
+</svg>
