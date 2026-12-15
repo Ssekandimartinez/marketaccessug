@@ -15,5 +15,5 @@ Free plan checks on 2026-12-15
 - https://developers.cloudflare.com/workers/platform/limits/ 100,000 requests daily and 10 ms CPU per request. Benchmark hash cost before release.
 - https://developers.cloudflare.com/r2/pricing/ Standard 10 GB-month, 1M writes and 10M reads monthly by operation class. Overage costs possible. Do not enable without approval.
 - https://neon.com/pricing 100 CU hours monthly per project, 1 GB storage, 5 GB egress. Confirm account limits.
-- https://docs.github.com/en/billing/reference/product-usage-included GitHub Free private Actions allowance 2,000 minutes monthly. Local Git and tests require no hosted runners.
+- https://docs.github.com/en/billing/reference/product-usage-included GitHub Free private Actions allowance $12 compute monthly and 500 MB storage. Local Git and tests require no hosted runners.
 

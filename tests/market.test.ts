@@ -1,0 +1,304 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { local } from "../src/local";
+import app from "../src/worker";
+import sharp from "sharp";
+import { digest } from "../src/core";
+test("marketplace integration", async () => {
+  const { pg, bindings } = await local(".work/test-" + crypto.randomUUID());
+  const sql = async (query: string, params: any[] = []) =>
+    (await pg.query<any>(query, params)).rows;
+  let cookie = "";
+  const origin = "http://localhost";
+  async function req(
+    path: string,
+    fields?: Record<string, string> | Uint8Array,
+    code = fields ? 303 : 200,
+  ) {
+    const raw = fields instanceof Uint8Array;
+    const r = await app.request(
+      origin + path,
+      {
+        headers: {
+          origin,
+          cookie,
+          "Content-Type": raw
+            ? "image/webp"
+            : "application/x-www-form-urlencoded",
+        },
+        method: raw ? "PUT" : fields ? "POST" : "GET",
+        body: raw
+          ? new Uint8Array(fields)
+          : fields
+            ? new URLSearchParams(fields)
+            : undefined,
+      },
+      bindings,
+    );
+    const body = await r.text();
+    assert.equal(r.status, code, path + " " + body.slice(-300));
+    if (r.headers.has("set-cookie"))
+      cookie = r.headers.get("set-cookie")!.split(";")[0];
+    return body;
+  }
+  try {
+    for (const path of [
+      "/",
+      "/about",
+      "/contact",
+      "/safety",
+      "/terms",
+      "/privacy",
+      "/businesses",
+      "/categories",
+      "/categories/electronics",
+      "/listings",
+      "/sitemap.xml",
+      "/robots.txt",
+    ])
+      await req(path);
+    assert.match(await req("/"), /DEMO — NOT A REAL LISTING/);
+    await req("/api/presign", {}, 401);
+    assert.equal(
+      (
+        await app.request(
+          origin + "/api/support",
+          { method: "POST", headers: { origin: "https://foreign.invalid" } },
+          bindings,
+        )
+      ).status,
+      403,
+    );
+    await req("/api/support", {
+      name: "Test",
+      email: "support@example.org",
+      subject: "Help",
+      message: "Test message",
+    });
+    const password = "testing password 123",
+      login = "test@example.org";
+    const credentials = { login, password };
+    const account = {
+      ...credentials,
+      confirm: password,
+      kind: "Individual",
+      name: "Test",
+      consent: "on",
+      role: "super",
+    };
+    await req("/api/register", account);
+    await req("/api/login", credentials);
+    const seller = cookie;
+    const [u] = await sql("select * from users");
+    assert.equal(u.role, "member");
+    await req("/admin", undefined, 403);
+    await req("/api/demo", {}, 403);
+    await req("/api/profile", { name: "Tester", visible: "on", verify: "on" });
+    await req("/seller/" + u.id);
+    for (const page of [
+      "",
+      "/listings",
+      "/analytics",
+      "/favorites",
+      "/promotions",
+      "/notifications",
+      "/profile",
+      "/settings",
+    ])
+      await req("/dashboard" + page);
+    await req("/post");
+    const id = crypto.randomUUID();
+    const { key } = JSON.parse(await req("/api/presign?ad=" + id, {}, 200));
+    const img = await sharp({
+      create: { width: 50, height: 50, channels: 3, background: "blue" },
+    })
+      .webp()
+      .toBuffer();
+    await req("/api/upload?key=" + key, new Uint8Array(60), 400);
+    await req("/api/upload?key=" + key, new Uint8Array(1500001), 400);
+    await req("/api/upload?key=" + key, img, 204);
+    await req("/api/upload?key=" + key, img, 403);
+    const ad = {
+      id,
+      category: "electronics",
+      sub: "Phones",
+      title: "Blue phone",
+      description: "test phone",
+      condition: "Used",
+      price: "500",
+      pricing: "Fixed",
+      phone: "0700000000",
+      district: "Kampala",
+      town: "Central",
+      images: key,
+    };
+    await req("/api/save", { ...ad, price: "-2" }, 400);
+    await req("/api/save", { ...ad, intent: "draft" });
+    await req("/api/save", { ...ad, images: "", intent: "draft" }, 403);
+    await req("/api/save", { ...ad, intent: "draft", images: key });
+    await req("/api/save", ad);
+    await req("/api/status", { id, status: "Active" }, 400);
+    await req("/listing/" + id, undefined, 404);
+    await req("/api/register", { ...account, login: "other@example.org" });
+    await req("/api/login", { ...credentials, login: "other@example.org" });
+    const admin = cookie;
+    await req("/api/status", { id, status: "Removed" }, 403);
+    await req("/api/save", ad, 403);
+    await req("/media/" + key, undefined, 404);
+    const role = async (r: string) =>
+      sql("update users set role=$1 where id!=$2", [r, u.id]);
+    await role("support");
+    await req("/admin/support");
+    await req("/admin/listings", undefined, 403);
+    await role("moderator");
+    await req("/admin/queue");
+    await req("/api/role", { id: u.id, role: "super" }, 403);
+    const moderate = async (status: string, reason = "", code = 303) =>
+      req(
+        "/api/moderate",
+        {
+          id,
+          status,
+          reason,
+          version: (
+            await sql("select updated::text v from ads where id=$1", [id])
+          )[0].v,
+        },
+        code,
+      );
+    await moderate("Rejected", "", 400);
+    await moderate("Rejected", "More detail");
+    cookie = seller;
+    await req("/api/save", ad);
+    cookie = admin;
+    await moderate("Active");
+    assert.equal(
+      (await sql("select expires=published+interval '30 days' ok from ads"))[0]
+        .ok,
+      true,
+    );
+    await req("/listing/" + id);
+    await req("/media/" + key);
+    await req("/api/event", { id, kind: "WhatsApp" }, 204);
+    await req("/api/favorite", { id });
+    await req("/api/report", { id, kind: "Other" });
+    const [report] = await sql("select id from reports");
+    await req(
+      "/api/report-status",
+      { id: report.id, status: "Dismissed" },
+      400,
+    );
+    await req("/api/report-status", { id: report.id, status: "Under Review" });
+    await req("/api/report-status", { id: report.id, status: "Action Taken" });
+    await role("super");
+    for (const page of [
+      "",
+      "/listings",
+      "/reports",
+      "/users",
+      "/categories",
+      "/verification",
+      "/analytics",
+      "/audit",
+      "/admins",
+      "/settings",
+    ])
+      await req("/admin" + page);
+    await req("/api/demo", {});
+    await req("/api/verify", {
+      id: u.id,
+      version: (
+        await sql("select updated::text v from users where id=$1", [u.id])
+      )[0].v,
+      status: "Verified",
+    });
+    assert.match(
+      await req(
+        "/listings?verified=on&kind=Individual&town=Central&sub=Phones",
+      ),
+      /Blue phone/,
+    );
+    await req("/api/category", {
+      name: "Test",
+      slug: "test",
+      subs: "Sub",
+      attrs: "Size",
+      pos: "16",
+      enabled: "on",
+    });
+    await req("/categories/test");
+    assert.doesNotMatch(await req("/"), /DEMO — NOT/);
+    assert.match(
+      await req(
+        "/listings?q=phone&location=Central&min=20&max=500&category=electronics&condition=Used&sort=low",
+      ),
+      /Blue phone/,
+    );
+    assert.doesNotMatch(await req("/listings?min=600"), /Blue phone/);
+    cookie = seller;
+    await req("/api/status", { id, status: "Paused" });
+    await req("/api/status", { id, status: "Pending" });
+    cookie = admin;
+    await moderate("Active");
+    await sql("update ads set expires=now()-interval '1 day'");
+    await req("/listing/" + id, undefined, 404);
+    cookie = seller;
+    await req("/api/status", { id, status: "Pending" });
+    cookie = admin;
+    await moderate("Active");
+    cookie = seller;
+    await req("/api/status", { id, status: "Sold" });
+    await req("/api/status", { id, status: "Removed" });
+    await req("/api/save", ad, 403);
+    await sql(
+      "insert into ads(owner,title,status,images,category,price) select $1,'Sample '||i,'Pending','{}','other',i from generate_series(1,14)i",
+      [u.id],
+    );
+    const rows = await sql("select id from ads where status='Pending'");
+    for (const r of rows.slice(0, 5))
+      await sql("update ads set status='Active' where id=$1", [r.id]);
+    await assert.rejects(
+      sql("update ads set status='Active' where id=$1", [rows[5].id]),
+    );
+    await assert.rejects(
+      sql("update ads set images=array_fill('a'::text,array[9])"),
+    );
+    await sql("update ads set status='Paused' where title like 'Sample %'");
+    for (const r of rows) {
+      const [account] = await sql(
+        "insert into users(login,name,kind,hash) values($1,'Test','Business','none') returning id",
+        [r.id + "@example.org"],
+      );
+      await sql("update ads set owner=$1,status='Pending' where id=$2", [
+        account.id,
+        r.id,
+      ]);
+      await sql("update ads set status='Active' where id=$1", [r.id]);
+    }
+    const sorted = await req("/listings?sort=low");
+    assert.ok(sorted.indexOf("Sample 1<") < sorted.indexOf("Sample 2<"));
+    assert.doesNotMatch(sorted, /Sample 14</);
+    assert.match(await req("/listings?sort=low&page=2"), /Sample 14</);
+    assert.match(await req("/listings?sort=high"), /Sample 14</);
+    await req("/api/logout", {});
+    cookie = seller;
+    await req("/dashboard", undefined, 302);
+    await sql(
+      "insert into tokens values($1,$2,'reset',now()+interval '1 minute')",
+      [await digest("test"), u.id],
+    );
+    await req("/api/reset", { token: "test", password, confirm: password });
+    await req(
+      "/api/reset",
+      { token: "test", password, confirm: password },
+      400,
+    );
+    await req("/api/login", credentials);
+    await sql("update tokens set expires=now()");
+    await req("/dashboard", undefined, 302);
+    for (let i = 0; i < 9; i++) await req("/api/support", {}, 400);
+    await req("/api/support", {}, 429);
+  } finally {
+    await pg.close();
+  }
+});

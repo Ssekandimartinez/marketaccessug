@@ -1,0 +1,215 @@
+import { Hono } from "hono";
+import { getCookie } from "hono/cookie";
+import { bodyLimit } from "hono/body-limit";
+import { secureHeaders } from "hono/secure-headers";
+import { drizzle } from "drizzle-orm/neon-http";
+import { sql } from "drizzle-orm";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
+import {
+  type Env,
+  type State,
+  type Query,
+  loginRequired,
+  mod,
+  uuid,
+  random,
+  digest,
+  check,
+  Problem,
+} from "./core";
+import { action } from "./actions";
+import { page, Layout } from "./pages";
+const app = new Hono<Env>();
+app.use(
+  "*",
+  secureHeaders({
+    referrerPolicy: "same-origin",
+    contentSecurityPolicy: {
+      defaultSrc: ["'self'"],
+      imgSrc: ["'self'", "blob:"],
+      frameAncestors: ["'none'"],
+      baseUri: ["'none'"],
+      formAction: ["'self'"],
+      objectSrc: ["'none'"],
+    },
+  }),
+);
+app.use("*", bodyLimit({ maxSize: 1600000 }));
+app.onError((e, c) => {
+  const err =
+    e instanceof Problem
+      ? e
+      : String(e.cause).includes("Five active")
+        ? new Problem(
+            "Five active listings already. Pause one before approval.",
+          )
+        : new Problem(
+            "Unable to complete this request. Please check your entries and try again.",
+            503,
+          );
+  if (c.env?.LOCAL && err.code === 503)
+    console.error(e.name, String(e.cause).split("\n")[0]);
+  return c.html(
+    renderToStaticMarkup(
+      <html lang="en">
+        <head>
+          <title>Market Access UG</title>
+          <link rel="stylesheet" href="/style.css" />
+        </head>
+        <body>
+          <main>
+            <h1>{err.message}</h1>
+            <a href="/">Home</a> · <a href="/login">Login</a> ·{" "}
+            <a href="/contact">Support</a>
+          </main>
+        </body>
+      </html>,
+    ),
+    err.code,
+  );
+});
+app.all("*", async (c) => {
+  const url = new URL(c.req.url),
+    path = url.pathname,
+    method = c.req.method;
+  c.header("Cache-Control", "private, no-store");
+  if (path === "/robots.txt")
+    return c.text(
+      "User-agent: *\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /api/\nSitemap: " +
+        url.origin +
+        "/sitemap.xml",
+    );
+  if (method !== "GET" && method !== "HEAD")
+    check(
+      c.req.header("origin") === url.origin,
+      "Invalid request origin.",
+      403,
+    );
+  const db = c.env.LOCAL ? null : drizzle(c.env.DATABASE_URL);
+  const q: Query =
+    c.env.LOCAL || (async (query) => (await db!.execute(query)).rows);
+  const sid = getCookie(c, "session");
+  const [user] = sid
+    ? await q(
+        sql`select u.* from users u join tokens t on t.owner=u.id where t.key=${await digest(sid)} and t.expires>now() and t.purpose='session' and not blocked`,
+      )
+    : [];
+  const state: State = { q, c, url, user };
+  if (path === "/sitemap.xml") {
+    const rows = await q(
+      sql`select '/categories/'||slug as path from categories where enabled union all select '/listing/'||id from live limit 49000`,
+    );
+    c.header("Content-Type", "application/xml");
+    return c.body(
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+        [
+          "/",
+          "/listings",
+          "/businesses",
+          "/about",
+          "/contact",
+          "/safety",
+          ...rows.map((r) => r.path),
+        ]
+          .map((p) => "<url><loc>" + url.origin + p + "</loc></url>")
+          .join("") +
+        "</urlset>",
+    );
+  }
+  if (method === "GET" && path.startsWith("/media/")) {
+    const key = path.slice(7);
+    const [r] = await q(
+      sql`select 1 from media m where m.id=${key} and ready and (owner=${user?.id || null} or ${mod(user)} or exists(select from live where m.id=any(images) or avatar=m.id) or exists(select from users where avatar=m.id and visible and not blocked))`,
+    );
+    check(r, "Image unavailable.", 404);
+    const file = await c.env.MEDIA.get(key);
+    check(file, "Image unavailable.", 404);
+    return new Response(file.body, {
+      headers: {
+        "Content-Type": "image/webp",
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+  if (method === "POST" || method === "PUT") {
+    const a = path.split("/")[2];
+    check(/^\/api\/[a-z-]+$/.test(path), "Unknown endpoint.", 404);
+    const limit = ["login", "register", "forgot", "support", "reset"].includes(
+      a,
+    )
+      ? 10
+      : a === "event"
+        ? 150
+        : 60;
+    const key = await digest(
+      (c.req.header("cf-connecting-ip") || "local") +
+        ":" +
+        (limit === 10 ? a : limit),
+    );
+    const [rate] = await q(
+      sql`insert into limits values(${key},1,now()+interval '10 minutes') on conflict(key) do update set n=case when limits.expires<=now() then 1 else limits.n+1 end,expires=case when limits.expires<=now() then now()+interval '10 minutes' else limits.expires end returning n`,
+    );
+    check(rate.n <= limit, "Too many attempts. Try again in ten minutes.", 429);
+    if (a === "presign" || a === "upload") return media(state, a);
+    check(
+      method === "POST" && Number(c.req.header("content-length") || 0) < 65536,
+    );
+    const to = await action(state, a);
+    return to ? c.redirect(to, 303) : c.body(null, 204);
+  }
+  if (!user && /^\/(post|dashboard|admin)(\/|$)/.test(path))
+    return c.redirect("/login" + (path === "/post" ? "?next=/post" : ""));
+  const cats = await q(
+    sql`select c.*, (select count(*)::int from live where category=c.slug) as n from categories c where enabled order by pos,name`,
+  );
+  const result = await page(state, cats);
+  const stream = await renderToReadableStream(
+    <Layout state={state} cats={cats} {...result} />,
+  );
+  c.header("Content-Type", "text/html; charset=utf-8");
+  return c.body(stream);
+});
+async function media(s: State, a: string) {
+  const { q, c, url } = s,
+    u = loginRequired(s);
+  if (a === "presign") {
+    const ad = url.searchParams.get("ad") || null;
+    check(!ad || uuid(ad));
+    const key = random();
+    const [r] = await q(
+      sql`insert into media(id,owner,ad) select ${key},${u.id},${ad}::uuid where not exists(select from ads where id=${ad} and (owner<>${u.id} or status='Removed')) and (select count(*) from media where owner=${u.id} and created>now()-interval '1 day')<80 returning id`,
+    );
+    check(r, "Upload denied or daily allowance reached.", 403);
+    return c.json({ key });
+  }
+  const key = url.searchParams.get("key") || "";
+  check(c.req.header("content-type") === "image/webp", "WebP required.");
+  const buf = await c.req.arrayBuffer(),
+    v = new DataView(buf);
+
+  const tag = (i: number) => String.fromCharCode(...new Uint8Array(buf, i, 4));
+  check(
+    buf.byteLength >= 30 &&
+      buf.byteLength <= 1500000 &&
+      tag(0) === "RIFF" &&
+      tag(8) === "WEBP" &&
+      v.getUint32(4, true) + 8 === buf.byteLength &&
+      tag(12) === "VP8 " &&
+      v.getUint32(16, true) + 20 + (v.getUint32(16, true) % 2) ===
+        buf.byteLength &&
+      v.getUint8(23) === 157 &&
+      v.getUint16(24) === 0x012a &&
+      [26, 28].every(
+        (i) => v.getUint16(i, true) > 0 && v.getUint16(i, true) <= 1600,
+      ),
+    "Use a still WebP under 1.5 MB, at most 1600 pixels.",
+  );
+  const [r] = await q(
+    sql`update media set bytes=${buf.byteLength} where id=${key} and owner=${u.id} and expires>now() and bytes is null returning id`,
+  );
+  check(r, "Expired or used upload.", 403);
+  await c.env.MEDIA.put(key, buf);
+  await q(sql`update media set ready=true where id=${key}`);
+  return c.body(null, 204);
+}
+export default app;

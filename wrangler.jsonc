@@ -1,0 +1,10 @@
+{
+  "name": "market-access-ug",
+  "main": "src/worker.tsx",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "market-access-ug-private" },
+  ],
+  "workers_dev": true,
+}

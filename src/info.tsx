@@ -1,22 +1,243 @@
-import {type State,check} from './core'
-import {Form,Field,Select,type Result} from './ui'
-export function Password({optional=false}){return <><Field k="password" label="Password (12–128 characters)" type="password" max={128} optional={optional}/><Field k="confirm" label="Confirm password" type="password" max={128} optional={optional}/></>}
-export function info({url}:State):Result{
- const page=url.pathname.slice(1),p=url.searchParams
- const names:Record<string,string>={about:'About Market Access UG',contact:'Contact support',safety:'Safety tips',terms:'Terms and Conditions',privacy:'Privacy Policy',login:'Login',register:'Register',forgot:'Forgot password',reset:'Reset password'}
- check(Object.hasOwn(names,page),'Page not found.',404)
- const title=names[page]
- const login=<Field k="login" label="Email or Ugandan phone" max={254}/>
- return {title,body:<main className="narrow"><section className="panel"><h1>{title}</h1>
- {page==='register'&&<Form a="register"><Field k="name" label="Full name or public business name" max={80}/>{login}<Password/><Select k="kind" label="Account type" items={['Individual','Business']}/><label className="tick"><input type="checkbox" name="consent" required/>I accept the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a></label><button>Create account</button><a href="/login">Already registered? Login</a></Form>}
- {page==='login'&&<Form a="login">{p.has('registered')&&'Account created. Sign in to continue.'}{login}<Field k="password" label="Password" type="password"/><input type="hidden" name="next" value={p.get('next')||''}/><button>Login</button><a href="/forgot">Forgot password?</a><a href="/register">Register</a></Form>}
- {page==='forgot'&&(p.has('sent')?'If an eligible account exists, a recovery link has been requested.':<Form a="forgot">{login}<button>Request recovery link</button></Form>)}
- {page==='reset'&&<Form a="reset"><input type="hidden" name="token"/><Password/><button>Reset password</button></Form>}
- {page==='contact'&&(p.has('sent')?'Your message has been recorded for support.':<Form a="support"><Field k="name"/><Field k="email" type="email" max={254}/><Field k="subject"/><Field k="message" type="area" max={3000}/><input hidden name="website" autoComplete="off"/><button>Send message</button></Form>)}
- {page==='about'&&<><p>Market Access UG connects people buying and selling goods and services across Uganda. Our goal is to make local trade easier to discover, from agricultural equipment to repairs.</p><p>We want every seller, from an individual with one item to a business with a catalogue, to reach local buyers. Browse freely, advertise at no charge and negotiate directly. We do not collect payment.</p></>}
- {page==='safety'&&<><h3>Before meeting</h3><p>Check the seller’s identity and ownership documents independently. Compare prices. An unusually low price or pressure to send a deposit deserves extra care. Never share mobile money PINs, passwords or one-time codes.</p><h3>When making a deal</h3><p>Meet in a busy public place where appropriate. Inspect and test the product before payment. Avoid suspicious advance payments. As a seller, confirm funds independently before handing over goods.</p><p>Use Report listing on the ad to flag suspicious activity. Keep receipts and contact <a href="/contact">support</a> with concerns.</p></>}
- {['terms','privacy'].includes(page)&&<mark>Draft for Ugandan legal review before launch</mark>}
- {page==='terms'&&<><h3>Accounts and conduct</h3><p>Provide accurate information and keep credentials secure. Report misuse promptly. One account can buy and sell. Do not impersonate others, scrape personal data, harass people or bypass account restrictions.</p><h3>Advertising and rights</h3><p>Only offer lawful goods or services you have authority to sell. State the real price, location, condition and material defects. Use your own photographs with permission. You retain ownership and grant permission to host, resize and display submissions to operate the service.</p><p>Fraud, duplicates, stolen or counterfeit goods, illegal or dangerous items, discriminatory or exploitative content and intellectual property violations are prohibited. Report violations on the listing or send ownership evidence through support.</p><h3>Review and enforcement</h3><p>Standard ads are initially free, limited to five active per seller for 30 days each. Edits require fresh review. We may reject, remove or request changes to ads and suspend accounts for abuse or safety concerns. Contact support with the ad reference to request review.</p><h3>Transactions and disputes</h3><p>Buyers and sellers arrange inspection, payment, delivery and returns directly. We offer no checkout, escrow or guarantee of identity, quality or availability. Verification does not guarantee performance. Resolve disputes directly where safe and seek appropriate local remedies. Mandatory rights remain unaffected.</p><h3>Updates</h3><p>Revised terms will be posted here with notice of material changes. Contact support before continuing if you have questions.</p></>}
- {page==='privacy'&&<><h3>Information and purposes</h3><p>We use sign-in details, password hashes, profile data and preferences to manage accounts. Listings expose the seller name, photos, location, description and contact number to visitors and search engines. Public profiles are optional. Avoid personal information in images.</p><p>We store favorites, support messages, reports, verification decisions and audit logs to deliver the service and prevent abuse. We count ad views and contact clicks. We cannot see whether calls or messages succeeded.</p><h3>Cookies, security and providers</h3><p>A seven-day session cookie keeps you signed in. We use access controls, hashed credentials and temporary rate limit identifiers. Hosting, database, storage and recovery providers may process data outside Uganda. WhatsApp and telephone providers apply their own terms when you contact sellers.</p><h3>Retention and control</h3><p>Ads expire after 30 days. Expiry and account deactivation hide content but do not erase records. Retention periods for images, backups, messages and audit records need approval before launch. Some records may be needed for disputes and security.</p><p>Edit your profile or deactivate in settings. To request access, correction, deletion, an objection or review, send a <a href="/contact">privacy request</a> through support. Identity checks may be required. The official privacy contact and regulatory complaint details await confirmation.</p></>}
- </section></main>}
+import { type State, check } from "./core";
+import { Form, Field, Select, type Result } from "./ui";
+export function Password({ optional = false }) {
+  return (
+    <>
+      <Field
+        k="password"
+        label="Password (12–128 characters)"
+        type="password"
+        max={128}
+        optional={optional}
+      />
+      <Field
+        k="confirm"
+        label="Confirm password"
+        type="password"
+        max={128}
+        optional={optional}
+      />
+    </>
+  );
+}
+export function info({ url }: State): Result {
+  const page = url.pathname.slice(1),
+    p = url.searchParams;
+  const names: Record<string, string> = {
+    about: "About Market Access UG",
+    contact: "Contact support",
+    safety: "Safety tips",
+    terms: "Terms and Conditions",
+    privacy: "Privacy Policy",
+    login: "Login",
+    register: "Register",
+    forgot: "Forgot password",
+    reset: "Reset password",
+  };
+  check(Object.hasOwn(names, page), "Page not found.", 404);
+  const title = names[page];
+  const login = <Field k="login" label="Email or Ugandan phone" max={254} />;
+  return {
+    title,
+    body: (
+      <main className="narrow">
+        <section className="panel">
+          <h1>{title}</h1>
+          {page === "register" && (
+            <Form a="register">
+              <Field
+                k="name"
+                label="Full name or public business name"
+                max={80}
+              />
+              {login}
+              <Password />
+              <Select
+                k="kind"
+                label="Account type"
+                items={["Individual", "Business"]}
+              />
+              <label className="tick">
+                <input type="checkbox" name="consent" required />I accept the{" "}
+                <a href="/terms">terms</a> and{" "}
+                <a href="/privacy">privacy policy</a>
+              </label>
+              <button>Create account</button>
+              <a href="/login">Already registered? Login</a>
+            </Form>
+          )}
+          {page === "login" && (
+            <Form a="login">
+              {p.has("registered") && "Account created. Sign in to continue."}
+              {login}
+              <Field k="password" label="Password" type="password" />
+              <input type="hidden" name="next" value={p.get("next") || ""} />
+              <button>Login</button>
+              <a href="/forgot">Forgot password?</a>
+              <a href="/register">Register</a>
+            </Form>
+          )}
+          {page === "forgot" &&
+            (p.has("sent") ? (
+              "If an eligible account exists, a recovery link has been requested."
+            ) : (
+              <Form a="forgot">
+                {login}
+                <button>Request recovery link</button>
+              </Form>
+            ))}
+          {page === "reset" && (
+            <Form a="reset">
+              <input type="hidden" name="token" />
+              <Password />
+              <button>Reset password</button>
+            </Form>
+          )}
+          {page === "contact" &&
+            (p.has("sent") ? (
+              "Your message has been recorded for support."
+            ) : (
+              <Form a="support">
+                <Field k="name" />
+                <Field k="email" type="email" max={254} />
+                <Field k="subject" />
+                <Field k="message" type="area" max={3000} />
+                <input hidden name="website" autoComplete="off" />
+                <button>Send message</button>
+              </Form>
+            ))}
+          {page === "about" && (
+            <>
+              <p>
+                Market Access UG connects people buying and selling goods and
+                services across Uganda. Our goal is to make local trade easier
+                to discover, from agricultural equipment to repairs.
+              </p>
+              <p>
+                We want every seller, from an individual with one item to a
+                business with a catalogue, to reach local buyers. Browse freely,
+                advertise at no charge and negotiate directly. We do not collect
+                payment.
+              </p>
+            </>
+          )}
+          {page === "safety" && (
+            <>
+              <h3>Before meeting</h3>
+              <p>
+                Check the seller’s identity and ownership documents
+                independently. Compare prices. An unusually low price or
+                pressure to send a deposit deserves extra care. Never share
+                mobile money PINs, passwords or one-time codes.
+              </p>
+              <h3>When making a deal</h3>
+              <p>
+                Meet in a busy public place where appropriate. Inspect and test
+                the product before payment. Avoid suspicious advance payments.
+                As a seller, confirm funds independently before handing over
+                goods.
+              </p>
+              <p>
+                Use Report listing on the ad to flag suspicious activity. Keep
+                receipts and contact <a href="/contact">support</a> with
+                concerns.
+              </p>
+            </>
+          )}
+          {["terms", "privacy"].includes(page) && (
+            <mark>Draft for Ugandan legal review before launch</mark>
+          )}
+          {page === "terms" && (
+            <>
+              <h3>Accounts and conduct</h3>
+              <p>
+                Provide accurate information and keep credentials secure. Report
+                misuse promptly. One account can buy and sell. Do not
+                impersonate others, scrape personal data, harass people or
+                bypass account restrictions.
+              </p>
+              <h3>Advertising and rights</h3>
+              <p>
+                Only offer lawful goods or services you have authority to sell.
+                State the real price, location, condition and material defects.
+                Use your own photographs with permission. You retain ownership
+                and grant permission to host, resize and display submissions to
+                operate the service.
+              </p>
+              <p>
+                Fraud, duplicates, stolen or counterfeit goods, illegal or
+                dangerous items, discriminatory or exploitative content and
+                intellectual property violations are prohibited. Report
+                violations on the listing or send ownership evidence through
+                support.
+              </p>
+              <h3>Review and enforcement</h3>
+              <p>
+                Standard ads are initially free, limited to five active per
+                seller for 30 days each. Edits require fresh review. We may
+                reject, remove or request changes to ads and suspend accounts
+                for abuse or safety concerns. Contact support with the ad
+                reference to request review.
+              </p>
+              <h3>Transactions and disputes</h3>
+              <p>
+                Buyers and sellers arrange inspection, payment, delivery and
+                returns directly. We offer no checkout, escrow or guarantee of
+                identity, quality or availability. Verification does not
+                guarantee performance. Resolve disputes directly where safe and
+                seek appropriate local remedies. Mandatory rights remain
+                unaffected.
+              </p>
+              <h3>Updates</h3>
+              <p>
+                Revised terms will be posted here with notice of material
+                changes. Contact support before continuing if you have
+                questions.
+              </p>
+            </>
+          )}
+          {page === "privacy" && (
+            <>
+              <h3>Information and purposes</h3>
+              <p>
+                We use sign-in details, password hashes, profile data and
+                preferences to manage accounts. Listings expose the seller name,
+                photos, location, description and contact number to visitors and
+                search engines. Public profiles are optional. Avoid personal
+                information in images.
+              </p>
+              <p>
+                We store favorites, support messages, reports, verification
+                decisions and audit logs to deliver the service and prevent
+                abuse. We count ad views and contact clicks. We cannot see
+                whether calls or messages succeeded.
+              </p>
+              <h3>Cookies, security and providers</h3>
+              <p>
+                A seven-day session cookie keeps you signed in. We use access
+                controls, hashed credentials and temporary rate limit
+                identifiers. Hosting, database, storage and recovery providers
+                may process data outside Uganda. WhatsApp and telephone
+                providers apply their own terms when you contact sellers.
+              </p>
+              <h3>Retention and control</h3>
+              <p>
+                Ads expire after 30 days. Expiry and account deactivation hide
+                content but do not erase records. Retention periods for images,
+                backups, messages and audit records need approval before launch.
+                Some records may be needed for disputes and security.
+              </p>
+              <p>
+                Edit your profile or deactivate in settings. To request access,
+                correction, deletion, an objection or review, send a{" "}
+                <a href="/contact">privacy request</a> through support. Identity
+                checks may be required. The official privacy contact and
+                regulatory complaint details await confirmation.
+              </p>
+            </>
+          )}
+        </section>
+      </main>
+    ),
+  };
 }
