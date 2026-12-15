@@ -1,0 +1,61 @@
+import {sql} from 'drizzle-orm'
+import {type State,type Row,loginRequired,check,uuid,conditions} from './core'
+import {type Result,type Child,Form,Tick,Field,Select,Cards,Head,money,date} from './ui'
+import {Password} from './info'
+import {Gallery,Specs} from './pages'
+export function Shell({links,base='',tab,children}:{links:Record<string,string>,base?:string,tab:string,children:Child}){
+ return <main className="shell"><aside className="panel">{Object.entries(links).map(([k,label])=><a aria-current={tab===k?'page':undefined} href={k==='post'?'/post':base+(k?'/'+k:'')} key={k}>{label}</a>)}<Form a="logout"><button>Logout</button></Form></aside><div><h1>{links[tab]}</h1>{children}</div></main>
+}
+export function Metrics({r}:{r:Row}){return <div className="grid">{Object.entries(r).map(([k,v])=><div key={k} className="panel">{k}<strong>{v}</strong></div>)}</div>}
+export function Chart({rows}:{rows:Row[]}){return rows.length?<div className="panel">{rows.map(r=><div className="row" key={r.label}>{r.label}<meter value={+r.n} max={Math.max(...rows.map(r=>+r.n))}/> {r.n}</div>)}</div>:<p>No activity recorded.</p>}
+function Photos({keys,id}:{keys:string[],id?:string}){return <div data-ad={id||''}><label>{id?'Add up to eight photos':'Profile photo or logo'}<input type="file" accept="image/jpeg,image/png,image/webp" multiple={!!id}/></label><div className="row photos">{keys.map(k=><div key={k}><img src={'/media/'+k} alt="Uploaded preview"/><input type="hidden" name={id?'images':'avatar'} value={k}/></div>)}</div><progress hidden max="100"/><output/></div>}
+async function editor({q,url}:State,cats:Row[],u:Row){
+ const id=url.searchParams.get('id')
+ const [r]=id&&uuid(id)?await q(sql`select * from inventory where id=${id} and owner=${u.id} and status!='Removed'`):[]
+ check(!id||r,'Listing unavailable.',404)
+ const key=id||crypto.randomUUID(),cat=cats.find(c=>c.slug===(url.searchParams.get('category')||r?.category))||cats[0]
+ check(cat,'No enabled categories.')
+ return <Form a="save" id={key} cls="panel editor"><h2>{r?'Edit listing':'Post an Ad'}</h2><p>Free for 30 days after approval. Editing removes an ad from public view until reviewed.</p>
+ <fieldset><legend>1. Choose a category</legend><Select k="category" items={cats} value={cat.slug}/>{cats.map(x=><div key={x.slug} data-cat={x.slug} hidden={x!==cat}><Select k="sub" label="Subcategory" items={x.subs} value={r?.sub}/></div>)}</fieldset>
+ <fieldset><legend>2. Describe your offer</legend><Field k="title" value={r?.title} max={110}/><Field k="description" type="area" max={4000} value={r?.description}/></fieldset>
+ <fieldset><legend>3. Specifications</legend><Select k="condition" items={conditions} value={r?.condition}/>{cats.map(x=><div key={x.slug} data-cat={x.slug} hidden={x!==cat}>{x.attrs.map((k:string)=><Field key={k} label={k} k={'spec.'+k} value={r?.specs[k]} optional/>)}</div>)}</fieldset>
+ <fieldset><legend>4. Set a price</legend><Field k="price" label="Price in UGX" type="number" value={r?.price}/><Select k="pricing" items={['Fixed','Negotiable']} value={r?.pricing}/></fieldset>
+ <fieldset><legend>5. Your own photos</legend><Photos keys={r?.images||[]} id={key}/></fieldset>
+ <fieldset><legend>6. Location</legend><Field k="district" max={60} value={r?.district}/><Field k="town" max={60} value={r?.town}/></fieldset>
+ <fieldset><legend>7. Public contact</legend><Field k="phone" label="Telephone and WhatsApp" type="tel" value={r?.phone||u.phone}/></fieldset>
+ <fieldset><legend>8. Preview and submit</legend><button type="button" id="preview">Preview</button><div id="summary" className="pre"/><div className="row"><button name="intent" value="draft">Save draft</button><button className="orange">Submit for review</button></div></fieldset></Form>
+}
+export async function dashboard(s:State,cats:Row[],tab=''):Promise<Result>{
+ const {q,url}=s,u=loginRequired(s)
+ if(url.pathname==='/post')return {title:'Post an Ad',body:<main className="narrow">{await editor(s,cats,u)}</main>}
+ const links:Record<string,string>={'':'Overview',listings:'My Listings',post:'Post New Advertisement',favorites:'Favorites',analytics:'Analytics',promotions:'Promotions',profile:'My Profile',notifications:'Notifications',settings:'Account Settings'}
+ check(Object.hasOwn(links,tab),'Page unavailable.',404)
+ const parts:Child[]=[]
+ if(['','listings','analytics'].includes(tab)){
+ const rows=await q(sql`select a.*,count(*) filter(where e.kind='View') views,count(*) filter(where e.kind='WhatsApp') whatsapp,count(*) filter(where e.kind='Telephone') calls from inventory a left join events e on e.ad=a.id where owner=${u.id} group by a.id,a.owner,a.category,a.sub,a.title,a.description,a.price,a.pricing,a.condition,a.district,a.town,a.phone,a.specs,a.images,a.status,a.reason,a.sponsored,a.created,a.updated,a.published,a.expires,a.slot,a.state order by a.created desc`)
+ const sum=(k:string)=>rows.reduce((n,r)=>n+Number(r[k]),0)
+ if(tab!=='listings')parts.push(<Metrics r={{Active:rows.filter(r=>r.state==='Active').length,Pending:rows.filter(r=>r.state==='Pending').length,Views:sum('views'),'Contact clicks':sum('calls')+sum('whatsapp')}}/>)
+ if(tab==='analytics'){
+ parts.push(<><Head>Daily views and contact clicks</Head><Chart rows={await q(sql`select to_char(e.created,'YYYY-MM-DD') label,count(*) n from events e join ads a on a.id=e.ad where owner=${u.id} group by 1 order by 1 desc limit 30`)}/><Head>Most viewed</Head></>)
+ rows.sort((a,b)=>+b.views- +a.views)
+ }else parts.push(<Head href="/post" label="Post an Ad">Recent listings</Head>)
+ if(!rows.length)parts.push(<p>No ads yet.</p>)
+ for(const r of rows.slice(0,tab?undefined:3)){
+ const actions=['Removed']
+ if(r.state==='Active')actions.unshift('Paused','Sold')
+ if(['Paused','Expired'].includes(r.state))actions.unshift('Pending')
+ parts.push(<section className="panel"><div className="row">{r.images.length>0&&<img className="thumb" src={'/media/'+r.images[0]} alt={r.title}/>}<h3>{r.title}</h3><mark>{r.state}</mark>{r.sponsored&&<mark>Sponsored</mark>}</div><p>{money(r.price)} · {r.category} · {date(r.published)}</p>{r.reason}<p>{r.views} views · {r.whatsapp} WhatsApp clicks · {r.calls} phone clicks</p>
+ <details><summary>Preview</summary><Gallery r={r}/><Specs r={r}/></details>
+ {r.state!=='Removed'&&<Form a="status" id={r.id} cls="row"><a href={'/post?id='+r.id}>Edit</a>{actions.map((x)=><button key={x} name="status" value={x}>{({Paused:'Pause',Sold:'Mark sold',Removed:'Remove',Pending:'Renew for review'} as Row)[x]}</button>)}</Form>}</section>)
+ }
+ }
+ if((!tab&&u.alerts)||tab==='notifications'){
+ const rows=await q(sql`select * from notices where owner=${u.id} order by created desc limit ${tab?100:5}`)
+ parts.push(<><Head>Account activity</Head>{rows.map((r,i)=><p key={i}>{date(r.created)} · {r.message}</p>)}</>)
+ }
+ if(tab==='favorites')parts.push(<Cards rows={await q(sql`select l.* from favorites f join live l on l.id=f.ad where f.owner=${u.id} order by published desc`)} empty="Open a listing and choose Save favorite."/>)
+ if(tab==='promotions')parts.push(<p>Featured ads and business promotions are closed. Standard ads are free. Promoted placements will carry a Sponsored label.</p>)
+ if(tab==='profile')parts.push(<Form a="profile" cls="panel">{url.searchParams.has('saved')&&'Saved.'}<h3>{u.kind} · Verification {u.verification}</h3><Field k="name" value={u.name} max={80}/><Photos keys={u.avatar?[u.avatar]:[]}/><Field k="bio" type="area" max={1200} value={u.bio} optional/><Field k="location" value={u.location} optional/><Field k="phone" type="tel" optional value={u.phone}/><Tick k="visible" label="Publish profile, membership date and contact details" on={u.visible}/><Tick k="verify" label="Request manual verification"/><button>Save profile</button></Form>)
+ if(tab==='settings')parts.push(<Form a="settings" cls="panel"><p>{u.login} · Saving signs out all devices. Leave new password blank to keep it.</p><Field k="current" type="password" label="Current password"/><Password optional/><Tick k="alerts" label="Show recent activity in overview" on={u.alerts}/><Tick k="deactivate" label="Deactivate account and hide all listings"/><button>Update account</button></Form>)
+ return {title:links[tab],body:<Shell links={links} base="/dashboard" tab={tab}>{parts.map((x,i)=><div key={i}>{x}</div>)}</Shell>}
+}
