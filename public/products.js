@@ -1,0 +1,141 @@
+(async () => {
+  const root = document.querySelector("#product-demo");
+  const get = (selector) => root.querySelector(selector);
+  const category = get("select"),
+    search = get("input"),
+    grid = get(".product-grid");
+  const status = get("[role=status]"),
+    dialog = get("dialog"),
+    photo = get("dialog img");
+  const [prev, next] = root.querySelectorAll(".product-pages button");
+  const url = (key, size = "small") =>
+    "https://amazon-berkeley-objects.s3.amazonaws.com/images/" +
+    size +
+    "/" +
+    key.slice(0, 2) +
+    "/" +
+    key +
+    ".jpg";
+  const load = async (name) => {
+    const result = await fetch("/products/" + name + ".json");
+    if (!result.ok) throw Error("Catalog unavailable");
+    return result.json();
+  };
+  const image = (key) => {
+    const img = new Image();
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = url(key);
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = url(key, "original");
+    };
+    return img;
+  };
+  function show([title, keys]) {
+    get("dialog h2").textContent = title;
+    const thumbs = get(".product-thumbs");
+    photo.alt = title;
+    function select(key) {
+      photo.src = url(key, "original");
+      photo.onerror = () => {
+        photo.onerror = null;
+        photo.src = url(key);
+      };
+      get("dialog a").href = photo.src;
+      Array.from(thumbs.children).forEach((b, i) =>
+        b.setAttribute("aria-pressed", String(keys[i] === key)),
+      );
+    }
+    thumbs.replaceChildren(
+      ...keys.map((key, i) => {
+        const btn = document.createElement("button");
+        btn.setAttribute("aria-label", "View photo " + (i + 1));
+        btn.append(image(key));
+        btn.onclick = () => select(key);
+        return btn;
+      }),
+    );
+    select(keys[0]);
+    dialog.showModal();
+  }
+  let items = [],
+    matches = [],
+    page = 0;
+  const size = 24;
+  function render(n) {
+    page = n;
+    const total = Math.ceil(matches.length / size);
+    prev.disabled = page === 0;
+    next.disabled = page + 1 >= total;
+    get(".product-pages span").textContent = total
+      ? page + 1 + " / " + total
+      : "";
+    status.textContent =
+      matches.length.toLocaleString("en") +
+      " products with " +
+      matches
+        .reduce((sum, item) => sum + item[1].length, 0)
+        .toLocaleString("en") +
+      " photos";
+    grid.replaceChildren(
+      ...matches.slice(n * size, (n + 1) * size).map((item) => {
+        const [title, keys] = item;
+        const btn = document.createElement("button"),
+          label = document.createElement("span");
+        const count = document.createElement("small");
+        label.textContent = title;
+        count.textContent =
+          keys.length === 1 ? "1 photo" : keys.length + " photos";
+        btn.append(image(keys[0]), label, count);
+        btn.onclick = () => show(item);
+        return btn;
+      }),
+    );
+  }
+  function filter() {
+    const query = search.value.trim().toLowerCase();
+    matches = items.filter(([title]) => title.toLowerCase().includes(query));
+    render(0);
+  }
+  search.oninput = filter;
+  prev.onclick = () => {
+    render(page - 1);
+    category.scrollIntoView({ block: "center" });
+  };
+  next.onclick = () => {
+    render(page + 1);
+    category.scrollIntoView({ block: "center" });
+  };
+  async function change() {
+    category.disabled = search.disabled = prev.disabled = next.disabled = true;
+    search.value = "";
+    status.textContent = "Loading products...";
+    grid.replaceChildren();
+    try {
+      items = await load(category.value);
+      filter();
+    } catch {
+      items = [];
+      status.textContent =
+        "Could not load products. Choose another category or refresh.";
+    } finally {
+      category.disabled = search.disabled = false;
+    }
+  }
+  try {
+    const groups = await load("index");
+    groups.forEach(({ name, count }, i) =>
+      category.add(
+        new Option(
+          name + " (" + count.toLocaleString("en") + " photos)",
+          String(i),
+        ),
+      ),
+    );
+    category.onchange = change;
+    await change();
+  } catch {
+    status.textContent = "Could not load the catalog. Refresh to try again.";
+  }
+})();

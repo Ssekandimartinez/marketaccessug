@@ -1,0 +1,109 @@
+#product-demo {
+  padding-block: 24px;
+}
+#product-demo .product-controls,
+.product-pages,
+.product-thumbs {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.product-controls > * {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+}
+#product-demo .product-grid button {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: white;
+  color: #102e52;
+  text-align: left;
+  border: 1px solid #d8e1ec;
+  border-radius: 12px;
+  white-space: normal;
+}
+#product-demo .product-grid button:hover {
+  border-color: #087eb5;
+}
+.product-grid img {
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+}
+.product-grid span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.4;
+  height: 2.8em;
+}
+.product-grid small {
+  color: #476680;
+}
+.product-pages {
+  margin: 24px auto;
+  justify-content: center;
+}
+#product-demo dialog {
+  width: min(740px, 94vw);
+  max-height: 90dvh;
+  padding: 20px;
+  border: 0;
+  border-radius: 16px;
+}
+#product-demo dialog::backdrop {
+  background: #071a33aa;
+}
+#product-demo dialog form {
+  display: flex;
+  justify-content: flex-end;
+}
+#product-demo dialog h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+#product-demo dialog > img {
+  width: 100%;
+  height: 44dvh;
+  object-fit: contain;
+}
+.product-thumbs {
+  margin-block: 16px;
+}
+#product-demo .product-thumbs button {
+  background: white;
+  border: 2px solid #dae2ea;
+  padding: 3px;
+  border-radius: 6px;
+}
+#product-demo .product-thumbs button[aria-pressed="true"] {
+  border-color: #008cdb;
+}
+.product-thumbs img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+@media (max-width: 520px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .product-grid img {
+    height: 120px;
+    min-width: 0;
+  }
+  #product-demo .product-grid button {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

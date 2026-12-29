@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Furniture",
+    "products": 5752,
+    "count": 30291
+  },
+  {
+    "name": "Footwear",
+    "products": 5914,
+    "count": 26156
+  },
+  {
+    "name": "Home & garden",
+    "products": 7154,
+    "count": 30209
+  },
+  {
+    "name": "Electronics",
+    "products": 1388,
+    "count": 5943
+  },
+  {
+    "name": "Kitchen & groceries",
+    "products": 5159,
+    "count": 20236
+  },
+  {
+    "name": "Fashion",
+    "products": 5226,
+    "count": 12980
+  },
+  {
+    "name": "Sports & outdoors",
+    "products": 1100,
+    "count": 4351
+  },
+  {
+    "name": "Tools & office",
+    "products": 3469,
+    "count": 16219
+  },
+  {
+    "name": "Pets",
+    "products": 682,
+    "count": 3315
+  },
+  {
+    "name": "Other products",
+    "products": 11767,
+    "count": 50300
+  }
+]

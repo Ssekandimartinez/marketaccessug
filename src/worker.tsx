@@ -27,7 +27,7 @@ app.use(
     referrerPolicy: "same-origin",
     contentSecurityPolicy: {
       defaultSrc: ["'self'"],
-      imgSrc: ["'self'", "blob:"],
+      imgSrc: ["'self'", "blob:", "https://amazon-berkeley-objects.s3.amazonaws.com"],
       frameAncestors: ["'none'"],
       baseUri: ["'none'"],
       formAction: ["'self'"],
@@ -74,7 +74,7 @@ app.all("*", async (c) => {
     path = url.pathname,
     method = c.req.method;
   c.header("Cache-Control", "private, no-store");
-  if (path.startsWith("/sample/")) c.header("X-Robots-Tag", "noindex");
+  if (path === "/demo-products" || path.startsWith("/sample/")) c.header("X-Robots-Tag", "noindex");
   if (path === "/robots.txt")
     return c.text(
       "User-agent: *\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /api/\nSitemap: " +

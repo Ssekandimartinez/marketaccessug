@@ -172,6 +172,38 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
   if (route === "inbox") return inbox(s, id, sub);
   const catalog = !!s.c.env.CATALOG;
   const source = catalog ? sql`preview_listings` : sql`live`;
+  if (route === "demo-products") {
+    const [settings] = await q(sql`select demo from settings where id=1`);
+    check(settings?.demo, "Demo catalog unavailable.", 404);
+    return {
+      title: "Product photos | Demo",
+      body: <main id="product-demo">
+        <link rel="stylesheet" href="/products.css" />
+        <script src="/products.js" defer />
+        <h1>Product photos</h1>
+        <p>Demo only. These products are not for sale.</p>
+        <div className="product-controls">
+          <select aria-label="Product category" disabled />
+          <input type="search" placeholder="Search this category" aria-label="Search this category" />
+        </div>
+        <p role="status">Loading photos...</p>
+        <div className="product-grid" />
+        <div className="product-pages">
+          <button type="button" disabled>Previous</button>
+          <span />
+          <button type="button" disabled>Next</button>
+        </div>
+        <p>Photos and shortened product titles from <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html">Amazon Berkeley Objects</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+        <dialog aria-label="Product photos">
+          <form method="dialog"><button>Close</button></form>
+          <h2 />
+          <img alt="" />
+          <div className="product-thumbs" />
+          <a target="_blank" rel="noopener noreferrer">Open original photo</a>
+        </dialog>
+      </main>,
+    };
+  }
   if (route === "sample" && catalog && uuid(id)) {
     const [r] = await q(
       sql`select * from preview_listings where demo and id=${id}`,
@@ -231,6 +263,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
                 <Cards signedIn={!!user} rows={featured} />
               </section>
             )}
+            {settings.demo && <a className="browse-catalog" href="/demo-products">Explore 200,000 product photos &middot; Demo</a>}
             {settings.demo && !recent.length ? (
               <Demo signedIn={!!user} />
             ) : (
@@ -401,7 +434,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
             <div className="results-list">
               {catalog && rows.some((r) => r.demo) && (
                 <p>
-                  Demo catalog - Generated listings with illustrative photos
+                  Demo listings &middot; <a href="/demo-products">Browse 200,000 product photos</a>
                 </p>
               )}
               {featured.length > 0 && (
