@@ -10,12 +10,12 @@ if (find("[name=token]")) {
   history.replaceState(null, "", "/reset");
 }
 const id = find("[data-view]")?.dataset.view;
-function track(kind) {
-  navigator.sendBeacon("/api/event", new URLSearchParams({ id, kind }));
+function track(kind, adId = id) {
+  navigator.sendBeacon("/api/event", new URLSearchParams({ id: adId, kind }));
 }
 if (id && document.visibilityState === "visible") track("View");
 for (const a of document.querySelectorAll("[data-click]"))
-  a.onclick = () => track(a.dataset.click);
+  a.onclick = () => track(a.dataset.click, a.dataset.ad);
 for (const form of document.forms)
   form.addEventListener("submit", (e) => {
     const b = e.submitter;
@@ -96,8 +96,8 @@ async function compress(file) {
   }
   throw Error("Try a different image format.");
 }
-for (const box of document.querySelectorAll("[data-ad]")) {
-  const ad = box.dataset.ad,
+for (const box of document.querySelectorAll("[data-upload-ad]")) {
+  const ad = box.dataset.uploadAd,
     list = find(".photos", box),
     input = find("[type=file]", box),
     progress = find("progress", box),
@@ -171,5 +171,283 @@ for (const box of document.querySelectorAll("[data-ad]")) {
       input.value = "";
       progress.hidden = true;
     }
+  };
+}
+
+const searchToggle = find("#search-toggle");
+if (searchToggle) {
+  searchToggle.onclick = () => {
+    const open = find("#market-search").classList.toggle("open");
+    searchToggle.setAttribute("aria-expanded", String(open));
+    if (open) find(".finder input").focus();
+  };
+  const finder = find(".finder");
+  const area = find("[name=location]", finder);
+  const scope = find("#scope");
+  area.oninput = () => {
+    scope.disabled = !area.value.trim();
+  };
+  finder.addEventListener("submit", () => {
+    area.name = scope.disabled ? "location" : scope.value;
+  });
+  const strip = find(".departments .categories");
+  const next = find(".cat-next");
+
+  const prev = find(".cat-prev");
+  const department = find(".departments");
+  const triggers = strip.querySelectorAll("[data-dept]");
+  const menus = department.querySelectorAll("[data-menu]");
+  const picker = find(".picker");
+  const togglePicker = find(".pick-toggle");
+  const choices = find(".pick-menu");
+  const mobilePicker = matchMedia("(max-width:800px)");
+  function showPicker(open) {
+    choices.hidden = !open;
+    togglePicker.setAttribute("aria-expanded", String(open));
+    if (open) showDepartment();
+  }
+  function showDepartment(slug) {
+    for (const menu of menus) menu.hidden = menu.dataset.menu !== slug;
+    for (const link of triggers)
+      link.setAttribute("aria-expanded", String(link.dataset.dept === slug));
+    if (slug) {
+      showPicker(false);
+      const popup = find(".welcome");
+      if (popup) popup.hidden = true;
+    }
+  }
+  for (const link of triggers) {
+    if (link.pathname === location.pathname)
+      link.setAttribute("aria-current", "page");
+    link.onmouseenter = () => showDepartment(link.dataset.dept);
+    link.onkeydown = (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        showDepartment(link.dataset.dept);
+        find(".mega:not([hidden]) a").focus();
+      }
+    };
+  }
+  for (const menu of menus)
+    find("button", menu).onclick = () => showDepartment();
+  department.onmouseleave = () => showDepartment();
+  department.onfocusout = (e) => {
+    if (!department.contains(e.relatedTarget)) showDepartment();
+  };
+  function move(dir) {
+    showDepartment();
+    strip.scrollBy({
+      left: dir * strip.clientWidth * 0.72,
+      behavior: "smooth",
+    });
+  }
+  prev.onclick = () => move(-1);
+  next.onclick = () => move(1);
+  strip.onscroll = () => {
+    prev.hidden = strip.scrollLeft < 1;
+    next.disabled =
+      strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2;
+  };
+  togglePicker.onclick = () => showPicker(choices.hidden);
+  const options = choices.querySelectorAll("[data-options]");
+  for (const item of choices.querySelectorAll("[data-choice]")) {
+    const slug = item.dataset.choice;
+    if (!item.dataset.sub)
+      item.onmouseenter = item.onfocus = () => {
+        for (const group of options)
+          group.hidden = group.dataset.options !== slug;
+      };
+    item.onclick = () => {
+      if (
+        mobilePicker.matches &&
+        slug &&
+        !item.dataset.sub &&
+        !item.hasAttribute("data-ready")
+      ) {
+        for (const other of choices.querySelectorAll("[data-ready]"))
+          other.removeAttribute("data-ready");
+        item.setAttribute("data-ready", "");
+        item.onmouseenter();
+        return;
+      }
+      finder.elements.namedItem("category").value = slug;
+      finder.elements.namedItem("sub").value = item.dataset.sub || "";
+      find("span", togglePicker).textContent = item.textContent;
+      showPicker(false);
+      togglePicker.focus();
+    };
+  }
+  document.addEventListener("pointerdown", (e) => {
+    if (!picker.contains(e.target)) showPicker(false);
+    if (!department.contains(e.target)) showDepartment();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!choices.hidden) togglePicker.focus();
+      showPicker(false);
+      showDepartment();
+    }
+  });
+  picker.onfocusout = (e) => {
+    if (e.relatedTarget && !picker.contains(e.relatedTarget)) showPicker(false);
+  };
+  const welcome = find(".welcome");
+  if (welcome) {
+    try {
+      welcome.hidden = sessionStorage.getItem("welcomeClosed") === "1";
+    } catch {}
+    const closeWelcome = () => {
+      welcome.hidden = true;
+      try {
+        sessionStorage.setItem("welcomeClosed", "1");
+      } catch {}
+    };
+    find("button", welcome).onclick = closeWelcome;
+    document.addEventListener("pointerdown", (e) => {
+      if (!welcome.contains(e.target)) closeWelcome();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeWelcome();
+    });
+  }
+}
+const panel = find(".filter-panel");
+if (panel) {
+  const mobile = matchMedia("(max-width:800px)");
+  panel.open = !mobile.matches;
+  mobile.onchange = () => {
+    panel.open = !mobile.matches;
+  };
+}
+const gallery = find(".showcase .grid");
+if (gallery && gallery.children.length > 1) {
+  const advance = document.createElement("button");
+  advance.className = "gallery-next";
+  advance.setAttribute("aria-label", "Next gallery ad");
+  advance.textContent = String.fromCharCode(8250);
+  advance.onclick = () => gallery.append(gallery.firstElementChild);
+  gallery.after(advance);
+}
+
+for (const button of document.querySelectorAll(".demo-heart")) {
+  const key = "demo-favourite:" + button.dataset.demo;
+  try {
+    button.setAttribute("aria-pressed", String(localStorage.getItem(key) === "1"));
+  } catch { /* Storage may be disabled. */ }
+  button.addEventListener("click", () => {
+    const saved = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", String(saved));
+    try {
+      if (saved) localStorage.setItem(key, "1");
+      else localStorage.removeItem(key);
+    } catch { /* Keep the selection for this page. */ }
+  });
+}
+
+for (const viewer of document.querySelectorAll(".photo-viewer")) {
+  const thumbs = [...viewer.querySelectorAll(".photo-strip button")];
+  if (!thumbs.length) continue;
+  const full = find(".photo-full", viewer);
+  let current = 0;
+  function showPhoto(index) {
+    current = (index + thumbs.length) % thumbs.length;
+    const selected = thumbs[current];
+    const crop = selected.dataset.crop;
+    full.href = find("img", full).src = find("img", selected).src;
+    full.dataset.crop = crop;
+    const zoom = thumbs.some(t => t.dataset.crop !== "0");
+    find("output span", viewer).textContent = zoom
+      ? (current ? "Close-up " + current : "1 / 1")
+      : (current + 1) + " / " + thumbs.length;
+    thumbs.forEach((t,i) => t.setAttribute("aria-pressed", String(i === current)));
+    const strip = selected.parentElement;
+    strip.scrollLeft = selected.offsetLeft - (strip.clientWidth - selected.offsetWidth) / 2;
+  }
+  thumbs.forEach((thumb,i) => thumb.onclick = () => showPhoto(i));
+  for (const btn of viewer.querySelectorAll("[data-step]"))
+    btn.onclick = () => showPhoto(current + Number(btn.dataset.step));
+  viewer.onkeydown = e => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      showPhoto(current + (e.key === "ArrowLeft" ? -1 : 1));
+    }
+  };
+  let start;
+  full.ontouchstart = e => { start = e.touches[0]; };
+  full.ontouchend = e => {
+    if (!start) return;
+    const dx = start.clientX - e.changedTouches[0].clientX;
+    const dy = start.clientY - e.changedTouches[0].clientY;
+    if (Math.abs(dx) > Math.max(45, Math.abs(dy))) showPhoto(current + Math.sign(dx));
+    start = null;
+  };
+}
+
+const mailbox = find("[data-inbox]");
+if (mailbox) {
+  const thread = mailbox.classList.contains("thread");
+  const latest = mailbox.dataset.page === "1";
+  let seen;
+  async function markRead() {
+    const {last,ad,buyer} = mailbox.dataset;
+    if (!latest || !last || last === seen || document.hidden ||
+        mailbox.scrollHeight - mailbox.clientHeight - mailbox.scrollTop > 24) return;
+    seen = last;
+    try {
+      const response = await fetch("/api/read-messages", {
+        method:"POST", body:new URLSearchParams({id:ad,buyer,through:last})
+      });
+      if (!response.ok) seen = undefined;
+    } catch { seen = undefined; }
+  }
+  if (latest) {
+    mailbox.scrollTop = mailbox.scrollHeight;
+    mailbox.addEventListener("scroll", markRead);
+    markRead();
+  }
+  let pending = false;
+  async function refreshInbox() {
+    if (pending || document.hidden || (thread && !latest)) return;
+    pending = true;
+    try {
+      const response = await fetch(location.href);
+      if (response.redirected || response.status === 404) return location.reload();
+      if (!response.ok) return;
+      const page = new DOMParser().parseFromString(await response.text(),"text/html");
+      const next = find("[data-inbox]",page);
+      if (!next || next.dataset.inbox !== mailbox.dataset.inbox ||
+          next.dataset.active !== mailbox.dataset.active) return location.reload();
+      const badge = find('#nav a[href="/inbox"]');
+      if (badge) badge.textContent = find('#nav a[href="/inbox"]',page).textContent;
+      if (thread ? next.dataset.last !== mailbox.dataset.last : next.innerHTML !== mailbox.innerHTML) {
+        const pinned = mailbox.scrollHeight - mailbox.clientHeight - mailbox.scrollTop < 24;
+        mailbox.replaceChildren(...next.childNodes);
+        if (thread) mailbox.dataset.last = next.dataset.last;
+        if (thread && pinned) mailbox.scrollTop = mailbox.scrollHeight;
+      }
+      markRead();
+    } catch { /* Retry after temporary connection loss. */ }
+    finally { pending = false; }
+  }
+  setInterval(refreshInbox, 8000);
+  document.addEventListener("visibilitychange", refreshInbox);
+}
+
+const previewChat = find(".sample-inbox");
+if (previewChat) {
+  const input = find("textarea",previewChat);
+  const log = find(".thread",previewChat);
+  find("button",previewChat).onclick = () => {
+    if (!input.value.trim()) return input.focus();
+    const bubble = document.createElement("article");
+    bubble.className = "outgoing";
+    const message = document.createElement("p");
+    message.textContent = input.value.trim();
+    bubble.append(message);
+    log.hidden = false;
+    log.append(bubble);
+    log.scrollTop = log.scrollHeight;
+    input.value = "";
+    input.focus();
   };
 }

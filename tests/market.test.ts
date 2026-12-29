@@ -42,9 +42,10 @@ test("marketplace integration", async () => {
     return body;
   }
   try {
+    await req("/about");
+    await req("/nonexistent-page", undefined, 404);
     for (const path of [
       "/",
-      "/about",
       "/contact",
       "/safety",
       "/terms",
@@ -128,12 +129,18 @@ test("marketplace integration", async () => {
       price: "500",
       pricing: "Fixed",
       phone: "0700000000",
+      whatsapp: "0770000001",
+      instagram: "@demo_shop",
+      facebook: "Demo.Shop",
       district: "Kampala",
       town: "Central",
       images: key,
     };
+    await req("/api/save", { ...ad, instagram: "bad/link" }, 400);
+    await req("/api/save", { ...ad, whatsapp: "123" }, 400);
     await req("/api/save", { ...ad, price: "-2" }, 400);
-    await req("/api/save", { ...ad, intent: "draft" });
+    await req("/api/save", { ...ad, intent: "draft", noWhatsApp: "on" });
+    assert.equal((await sql("select specs->'_contact'->'whatsapp' as active from ads"))[0].active, false);
     await req("/api/save", { ...ad, images: "", intent: "draft" }, 403);
     await req("/api/save", { ...ad, intent: "draft", images: key });
     await req("/api/save", ad);
@@ -177,7 +184,36 @@ test("marketplace integration", async () => {
         .ok,
       true,
     );
-    await req("/listing/" + id);
+    const buyer = (await sql("select id from users where login='other@example.org'"))[0].id;
+    const thread = "/inbox/" + id + "/" + buyer;
+    const msg = {id, buyer, message: "Can we meet <today>?"};
+    await req("/inbox/" + id);
+    await req("/api/send-message", {...msg,message:" "},400);
+    await req("/api/send-message", {...msg,buyer:u.id},404);
+    await req("/api/send-message", msg);
+    assert.match(await req(thread), /Can we meet &lt;today&gt;/);
+    cookie = seller;
+    assert.match(await req("/inbox"), /1.*unread/);
+    await req("/api/send-message", {...msg,buyer:u.id},404);
+    assert.match(await req(thread), /Can we meet/);
+    await req("/api/read-messages", {id,buyer,through:"1"},204);
+    assert.doesNotMatch(await req("/inbox"), /1 unread/);
+    await req("/api/send-message", {...msg,message:"Yes, after lunch."});
+    cookie = "";
+    await req(thread,undefined,302);
+    await req("/api/send-message",msg,401);
+    await req("/api/register",{...account,login:"third@example.org"});
+    await req("/api/login",{...credentials,login:"third@example.org"});
+    await req(thread,undefined,404);
+    await req("/api/send-message",msg,404);
+    assert.doesNotMatch(await req("/inbox"),/after lunch/);
+    cookie = admin;
+    assert.match(await req(thread), /after lunch/);
+    const listingHtml = await req("/listing/" + id);
+    assert.ok(listingHtml.includes("https://wa.me/256770000001"));
+    assert.ok(listingHtml.includes("https://www.instagram.com/demo_shop/"));
+    assert.ok(listingHtml.includes("https://www.facebook.com/Demo.Shop"));
+    assert.ok(!listingHtml.includes("_contact"));
     await req("/media/" + key);
     await req("/api/event", { id, kind: "WhatsApp" }, 204);
     await req("/api/favorite", { id });

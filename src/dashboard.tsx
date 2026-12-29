@@ -38,7 +38,7 @@ export function Shell({
         {Object.entries(links).map(([k, label]) => (
           <a
             aria-current={tab === k ? "page" : undefined}
-            href={k === "post" ? "/post" : base + (k ? "/" + k : "")}
+            href={k === "inbox" ? "/inbox" : k === "post" ? "/post" : base + (k ? "/" + k : "")}
             key={k}
           >
             {label}
@@ -83,7 +83,7 @@ export function Chart({ rows }: { rows: Row[] }) {
 }
 function Photos({ keys, id }: { keys: string[]; id?: string }) {
   return (
-    <div data-ad={id || ""}>
+    <div data-upload-ad={id || ""}>
       <label>
         {id ? "Add up to eight photos" : "Profile photo or logo"}
         <input
@@ -138,7 +138,7 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
       </fieldset>
       <fieldset>
         <legend>2. Describe your offer</legend>
-        <Field k="title" value={r?.title} max={110} />
+        <Field k="title" value={r?.title ?? url.searchParams.get("title")?.trim().slice(0, 110)} max={110} />
         <Field k="description" type="area" max={4000} value={r?.description} />
       </fieldset>
       <fieldset>
@@ -184,10 +184,18 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
         </p>
         <Field
           k="phone"
-          label="Public telephone and WhatsApp"
+          label="Public telephone"
           type="tel"
           value={r?.phone || u.phone}
         />
+        <Tick k="noWhatsApp" label="Hide WhatsApp on this listing"
+          on={r?.specs?._contact?.whatsapp === false} />
+        <Field k="whatsapp" type="tel" optional
+          label="Different WhatsApp number (optional)"
+          value={r?.specs?._contact?.alternate || ""} />
+        <p>WhatsApp uses your public telephone unless you enter another Ugandan number. Social usernames are public. Enter usernames only, without links.</p>
+        <Field k="instagram" optional max={31} label="Instagram username (optional)" value={r?.specs?._contact?.instagram} />
+        <Field k="facebook" optional max={51} label="Facebook username (optional)" value={r?.specs?._contact?.facebook} />
       </fieldset>
       <fieldset>
         <legend>8. Preview and submit</legend>
@@ -221,6 +229,7 @@ export async function dashboard(
     "": "Overview",
     listings: "My Listings",
     post: "Post New Advertisement",
+    inbox: "Inbox",
     favorites: "Favorites",
     analytics: "Analytics",
     promotions: "Promotions",
@@ -344,6 +353,10 @@ export async function dashboard(
         empty="Open a listing and choose Save favorite."
       />,
     );
+  if (tab === "favorites" && s.c.env.CATALOG) {
+    const demos = await q(sql`select l.*,true as saved from demo_favorites f join preview_listings l on l.id=f.ad where f.owner=${u.id} and l.demo order by published desc`);
+    if (demos.length) parts.push(<><h2>Saved demo listings</h2><Cards rows={demos}/></>);
+  }
   if (tab === "promotions")
     parts.push(
       <p>

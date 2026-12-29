@@ -34,13 +34,26 @@ export async function action(s: State, a: string) {
   const opt = (k: string, n = 160) => field(k, n, true);
   const id = opt("id"),
     on = (k: string) => b.get(k) === "on";
+  // Workers restrict PBKDF2 iterations. Use pgcrypto on hosted Postgres.
+  // Salt before pre-hashing to keep long UTF-8 passwords within bcrypt's limit.
+  const hostedHash = async (value: string, stored?: string) => {
+    const [salt, hash] = stored?.split(":") ?? [random()];
+    const input = await digest(salt + ":" + value);
+    const [row] = await q(sql`select crypt(${input},coalesce(${hash ?? null}::text,gen_salt('bf',12))) as result`);
+    return salt + ":" + row.result;
+  };
+  const verify = async (value: string, hash?: string) => {
+    if (c.env.LOCAL || (hash && !hash.includes(":$2")))
+      return matches(value, hash || random() + ":" + random());
+    return (await hostedHash(value, hash)) === hash;
+  };
   const pass = () => {
     const x = String(b.get("password") || "");
     check(
       x.length >= 12 && x.length <= 128 && x === b.get("confirm"),
       "Use 12–128 characters and matching passwords.",
     );
-    return password(x);
+    return c.env.LOCAL ? password(x) : hostedHash(x);
   };
   const log = async (owner: string, msg: string) =>
     q(sql`insert into notices(owner,message) values(${owner},${msg})`);
@@ -61,7 +74,8 @@ export async function action(s: State, a: string) {
       );
       check(r, "Unable to register. Try signing in or recovering access.");
       await log(r.id, "Account created");
-      return "/login?registered=1";
+      const next = opt("next", 1500);
+      return "/login?registered=1" + (next ? "&next=" + encodeURIComponent(next) : "");
     }
     const [r] = await q(
       sql`select id,hash from users where login=${login} and not blocked`,
@@ -97,9 +111,9 @@ export async function action(s: State, a: string) {
       }
       return "/forgot?sent=1";
     }
-    const ok = await matches(
+    const ok = await verify(
       fieldRaw("password"),
-      r?.hash || random() + ":" + random(),
+      r?.hash,
     );
     check(ok && r, "Invalid sign-in details.", 401);
     const token = random();
@@ -114,7 +128,8 @@ export async function action(s: State, a: string) {
       maxAge: 604800,
     });
     await log(r.id, "Signed in");
-    return opt("next") === "/post" ? "/post" : "/dashboard";
+    const next = opt("next", 1500);
+    return /^\/inbox(?:\/[0-9a-f-]{36})?$/.test(next) || next === "/post" || next?.startsWith("/post?") ? next : "/dashboard";
   }
   function fieldRaw(k: string) {
     return String(b.get(k) || "").slice(0, 129);
@@ -154,6 +169,27 @@ export async function action(s: State, a: string) {
   }
   const u = loginRequired(s),
     owner = u.id;
+  if (a === "send-message" || a === "read-messages") {
+    const buyer = field("buyer");
+    check(uuid(id) && uuid(buyer));
+    if (a === "read-messages") {
+      const through = field("through", 18);
+      check(/^\d+$/.test(through));
+      await q(sql`update listing_messages set read_at=now()
+        where ad=${id} and buyer=${buyer} and recipient=${owner}
+        and id<=${through} and read_at is null`);
+      return "";
+    }
+    const [sent] = await q(sql`insert into listing_messages(ad,buyer,sender,recipient,body)
+      select l.id,b.id,${owner}::uuid,case when b.id=${owner} then l.owner else b.id end,${field("message",2000)}
+      from live l join users b on b.id=${buyer} and not b.blocked
+      where l.id=${id} and l.owner<>b.id and (b.id=${owner} or
+        (l.owner=${owner} and exists(select 1 from listing_messages m
+          where m.ad=l.id and m.buyer=b.id and m.sender=b.id)))
+      returning id`);
+    check(sent, "Conversation unavailable.", 404);
+    return "/inbox/" + id + "/" + buyer;
+  }
   if (a === "logout") {
     await q(sql`delete from tokens where owner=${owner} and purpose='session'`);
     deleteCookie(c, "session", { path: "/" });
@@ -161,7 +197,7 @@ export async function action(s: State, a: string) {
   }
   if (a === "settings") {
     check(
-      await matches(fieldRaw("current"), u.hash),
+      await verify(fieldRaw("current"), u.hash),
       "Incorrect current password.",
     );
     const hash = b.get("password") ? await pass() : u.hash;
@@ -203,6 +239,11 @@ export async function action(s: State, a: string) {
     return "/dashboard/profile?saved=1";
   }
   check(uuid(id) || a === "category" || a === "demo", "Invalid reference.");
+  if (a === "demo-favorite" && c.env.CATALOG) {
+    if (on("remove")) await q(sql`delete from demo_favorites where owner=${owner} and ad=${id}`);
+    else await q(sql`insert into demo_favorites select ${owner},id from preview_listings where demo and id=${id} on conflict do nothing`);
+    return "/dashboard/favorites";
+  }
   if (a === "favorite") {
     if (on("remove"))
       await q(sql`delete from favorites where owner=${owner} and ad=${id}`);
@@ -232,9 +273,21 @@ export async function action(s: State, a: string) {
       phone(tel) && Number.isSafeInteger(price) && price >= 0,
       "Check phone and whole UGX price.",
     );
-    const specs = JSON.stringify(
-      Object.fromEntries(cat.attrs.map((k: string) => [k, opt("spec." + k)])),
-    );
+    const alternate = on("noWhatsApp") ? "" : opt("whatsapp");
+    check(!alternate || phone(alternate), "Enter a valid Ugandan WhatsApp number.");
+    const instagram = opt("instagram", 31).replace(/^@/, "");
+    const facebook = opt("facebook", 51).replace(/^@/, "");
+    check(!instagram || (/^[a-z0-9_][a-z0-9_.]{0,29}$/i.test(instagram) &&
+      !instagram.endsWith(".") && !instagram.includes("..")), "Enter an Instagram username, not a link.");
+    check(!facebook || (/^[a-z0-9][a-z0-9.]{3,48}[a-z0-9]$/i.test(facebook) &&
+      !facebook.includes("..")), "Enter a Facebook username of 5 to 50 letters, numbers or periods.");
+    const specs = JSON.stringify({
+      ...Object.fromEntries(cat.attrs.map((k: string) => [k, opt("spec." + k)])),
+      _contact: {
+        whatsapp: on("noWhatsApp") ? false : normalize(alternate || tel),
+        alternate: alternate && normalize(alternate), instagram, facebook,
+      },
+    });
     const keys = await images("images", id);
     const status = b.get("intent") === "draft" ? "Draft" : "Pending";
     check(status === "Draft" || keys.length, "Add a photo before submitting.");
@@ -289,6 +342,11 @@ export async function action(s: State, a: string) {
     return "/admin/reports";
   }
   check(u.role === "super", "Super administrator required.", 403);
+  if (a === "demo-visibility" && c.env.CATALOG) {
+    const filters = new URLSearchParams(opt("filters",2000));
+    await change(sql`update preview_samples set hidden=${on("hide")} where id=${id}`,on("hide")?"Hidden":"Restored");
+    return "/admin/demos?" + filters.toString();
+  }
   if (a === "category") {
     const list = (k: string) => [
       ...new Set(

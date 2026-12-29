@@ -10,6 +10,22 @@ export async function local(dir = "data") {
       .length
   )
     await pg.exec(await readFile("db/001.sql", "utf8"));
+  await pg.exec(
+    "create table if not exists local_migrations(version int primary key)",
+  );
+  if (
+    !(await pg.query("select 1 from local_migrations where version=2")).rows
+      .length
+  ) {
+    const migration = await readFile("db/002.sql", "utf8");
+    await pg.exec(
+      "begin;" + migration + "insert into local_migrations values(2);commit;",
+    );
+  }
+  if (!(await pg.query("select 1 from local_migrations where version=3")).rows.length) {
+    const migration = await readFile("db/003.sql", "utf8");
+    await pg.exec("begin;" + migration + "insert into local_migrations values(3);commit;");
+  }
   const db = drizzle(pg);
   const LOCAL: Query = async (s) => (await db.execute(s)).rows;
   const file = (key: string) => {

@@ -1,11 +1,8 @@
+import { inbox } from "./inbox";
+import { ListingDetail } from "./listing";
+import { Footer, directory } from "./footer";
 import { sql } from "drizzle-orm";
-import {
-  Menu,
-  ShieldCheck,
-  Search,
-  MessagesSquare,
-  Handshake,
-} from "lucide-react";
+import { Menu, UserRound, Heart, X, CircleCheck, Search } from "lucide-react";
 import {
   type State,
   type Row,
@@ -13,19 +10,18 @@ import {
   uuid,
   search,
   conditions,
-  reasons,
-  normalize,
+
 } from "./core";
 import {
   type Result,
   Categories,
   Hero,
+  Discovery,
   Head,
   Cards,
   Sellers,
   Demo,
-  Post,
-  Form,
+
   Select,
   Field,
   Tick,
@@ -33,20 +29,11 @@ import {
   Avatar,
   Verified,
   date,
-  money,
   profile,
 } from "./ui";
 import { info } from "./info";
 import { dashboard } from "./dashboard";
 import { admin } from "./admin";
-const links = [
-  ["/", "Home"],
-  ["/listings", "Browse Listings"],
-  ["/categories", "Categories"],
-  ["/businesses", "Businesses"],
-  ["/about", "About"],
-  ["/contact", "Contact"],
-];
 const brand = (
   <img
     className="brand"
@@ -56,6 +43,7 @@ const brand = (
 );
 export function Layout({
   state,
+  cats,
   title,
   body,
   description,
@@ -76,14 +64,18 @@ export function Layout({
         : "");
   const auth = user ? (
     <>
+      <a href="/inbox">Inbox{user.unread ? " ("+user.unread+")" : ""}</a>
       <a href="/dashboard">Dashboard</a>
       {user.role !== "member" && <a href="/admin">Admin</a>}
     </>
   ) : (
     <>
-      <a href="/login">Login</a>
       <a className="outline" href="/register">
         Register
+      </a>
+      <span>or</span>
+      <a className="sign-in" href="/login">
+        <UserRound size={16} /> Log in
       </a>
     </>
   );
@@ -104,12 +96,20 @@ export function Layout({
         />
         <link rel="icon" href="/brand/favicon.ico" />
         <link rel="stylesheet" href="/style.css" />
+        {path.startsWith("/admin") && <link rel="stylesheet" href="/console.css" />}
         <script src="/app.js" defer />
+        <script src="/assistant.js" defer />
+        <link rel="stylesheet" href="/assistant.css" />
         {/^\/(admin|dashboard|post|reset|login|forgot)/.test(path) && (
           <meta name="robots" content="noindex" />
         )}
       </head>
-      <body>
+      <body
+        id="top"
+        className={
+          path === "/" || /^\/(discover|listing|sample)\//.test(path) ? "market" : "inside"
+        }
+      >
         <header>
           <div className="wrap">
             <a href="/">{brand}</a>
@@ -122,54 +122,64 @@ export function Layout({
               <Menu />
             </button>
             <nav id="nav">
-              {links.map(([href, text]) => (
-                <a
-                  href={href}
-                  key={href}
-                  aria-current={path === href ? "page" : undefined}
-                >
-                  {text}
+              <div className="mobile-links">
+                <a href="/">Home</a>
+                <a href="/categories">Categories</a>
+                <a href={user ? "/dashboard/favorites" : "/login"}>
+                  <Heart size={16} /> Favorites
                 </a>
-              ))}
+                <a href="/post">Post an ad</a>
+              </div>
               {auth}
             </nav>
-            <Post />
+            <button
+              id="search-toggle"
+              aria-expanded="false"
+              aria-controls="market-search"
+              aria-label="Search"
+            >
+              <Search />
+            </button>
+            {path === "/" && !user && (
+              <div className="welcome" hidden>
+                <button type="button" aria-label="Close">
+                  <X size={22} />
+                </button>
+                <h2>Hello!</h2>
+                <p>
+                  Welcome to Market Access UG. Log in or create a new account.
+                </p>
+                {[
+                  "Save your favourite ads",
+                  "Post your own ads",
+                  "Manage your listings",
+                ].map((t) => (
+                  <div key={t}>
+                    <CircleCheck size={21} />
+                    {t}
+                  </div>
+                ))}
+                <div className="welcome-actions">{auth}</div>
+              </div>
+            )}
           </div>
         </header>
+        <Hero cats={cats} signedIn={!!user} params={url.searchParams} />
         {body}
-        <footer>
-          <div className="wrap grid">
-            <div>
-              <a href="/">{brand}</a>
-              <p>Buy, Sell, Promote.</p>
-            </div>
-            {[
-              ["Explore", ...links.slice(1, 4)],
-              [
-                "Sell",
-                ["/post", "Post an Ad"],
-                ["/dashboard", "Dashboard"],
-                ["/register", "Register"],
-              ],
-              [
-                "Support",
-                ...links.slice(4),
-                ["/safety", "Safety"],
-                ["/terms", "Terms and Conditions"],
-                ["/privacy", "Privacy Policy"],
-              ],
-            ].map(([heading, ...list]) => (
-              <div key={String(heading)}>
-                <h3>{heading}</h3>
-                {list.map(([url, label]) => (
-                  <a key={url} href={url}>
-                    {label}
-                  </a>
-                ))}
-              </div>
-            ))}
+        <Footer />
+        <button type="button" id="ask-market" aria-haspopup="dialog" aria-controls="market-help">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg>Ask Amani
+        </button>
+        <dialog id="market-help" aria-label="Amani, Market Access UG support">
+          <div className="help-title">Amani · Market Access UG<button type="button" aria-label="Close support">×</button></div>
+          <div className="help-log" role="log" aria-label="Support conversation">
+            <strong>Hi, I’m Amani! How can I help?</strong>
+            <p>Ask about buying, selling or your account. Cloudflare AI may process your questions and can make mistakes. Keep personal details and codes private.</p>
+            {["How do I post an ad?", "What does it cost?", "How do I contact a seller?"].map(q=><button type="button" key={q}>{q}</button>)}
           </div>
-        </footer>
+          <form method="dialog"><input aria-label="Ask a question" autoComplete="off" required maxLength={500} placeholder="Ask a question…" /><button>Send</button></form>
+          <a href="/contact">Contact human support</a>
+        </dialog>
       </body>
     </html>
   );
@@ -179,6 +189,25 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     path = url.pathname,
     p = url.searchParams,
     [, route, id, sub] = path.split("/");
+  if (route === "inbox") return inbox(s, id, sub);
+  const catalog = !!s.c.env.CATALOG;
+  const source = catalog ? sql`preview_listings` : sql`live`;
+  if (route === "sample" && catalog && uuid(id)) {
+    const [r] = await q(
+      sql`select * from preview_listings where demo and id=${id}`,
+    );
+    check(r, "Sample unavailable.", 404);
+    const saved = !!user && (await q(sql`select 1 from demo_favorites where owner=${user.id} and ad=${id}`)).length > 0;
+    const related = await q(
+      sql`select * from preview_listings where lower(category)=lower(${r.category}) and id<>${id} order by published desc,id limit 4`,
+    );
+    return {
+      title: r.title,
+      body: (
+        <ListingDetail r={r} saved={saved} related={related} signedIn={!!user} url={url} category={cats.find(c=>c.slug===r.category)?.name || r.category} />
+      ),
+    };
+  }
   if (route === "admin") return admin(s, id);
   if (route === "dashboard" || route === "post") return dashboard(s, cats, id);
   const profiles = (limit: number, offset = 0) =>
@@ -187,87 +216,93 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     );
   if (!route) {
     const featured = await q(
-        sql`select * from live where sponsored order by published desc limit 4`,
+        sql`select * from ${source} where sponsored order by published desc limit 4`,
       ),
-      recent = await q(sql`select * from live order by published desc limit 8`),
-      people = await profiles(4),
-      popular = cats
-        .filter((x) => x.n)
-        .sort((a, b) => b.n - a.n)
-        .slice(0, 6);
+      recent = await q(
+        sql`select * from ${source} order by published desc,id limit ${catalog ? 36 : 12}`,
+      );
     const [settings] = await q(sql`select * from settings`);
+    const total = catalog && settings.demo
+      ? Number((await q(sql`select count(*) as n from ${source}`))[0].n)
+      : 0;
     return {
       title: "Buy, Sell, Promote in Uganda",
       body: (
         <>
-          <Hero cats={cats} />
           <main>
-            <Head href="/categories" label="All categories">
-              Browse categories
-            </Head>
-            <Categories cats={cats} />
-            <Head>Featured advertisements</Head>
-            <Cards
-              rows={featured}
-              empty="No sponsored advertisements at the moment."
-            />
-            <Head href="/listings?sort=new">Recently added</Head>
-            <Cards
-              rows={recent}
-              empty="No live listings yet. Post your first ad for free."
-            />
-            {settings.demo && <Demo />}
-            <Head>Popular categories</Head>
-            <div className="row">
-              {popular.length
-                ? popular.map((x) => (
-                    <a
-                      className="outline"
-                      key={x.slug}
-                      href={"/categories/" + x.slug}
-                    >
-                      {x.name} ({x.n})
-                    </a>
-                  ))
-                : "Category rankings will appear as ads go live."}
-            </div>
-            <Head href="/businesses">Businesses and sellers</Head>
-            <Sellers rows={people} />
-            <section className="promo row spread">
-              <h2>Reach buyers across Uganda</h2>
-              <Post />
-            </section>
-            <Head>How Market Access works</Head>
-            <div className="grid three">
-              {[Search, MessagesSquare, Handshake].map((Icon, i) => (
-                <div key={i} className="panel">
-                  <i>
-                    <Icon />
-                  </i>
-                  <h3>{["1. Discover", "2. Connect", "3. Make a Deal"][i]}</h3>
-                  {
-                    [
-                      "Search by item, price or town.",
-                      "Speak directly by phone or WhatsApp.",
-                      "Inspect the item and agree on the price in person.",
-                    ][i]
-                  }
+            <h1 className="sr">Market Access Uganda classifieds</h1>
+            <a className="home-ad" href="/post">
+              <div>
+                <b>Market Access UG</b>
+                <span>
+                  Turn your extras
+                  <br />
+                  into cash.
+                </span>
+                <em>Post an ad</em>
+              </div>
+              <img src="/catalog/shopping.webp" alt="" />
+            </a>
+            {featured.length > 0 && (
+              <section className="showcase">
+                <Head href="/post" label="Place your ad here">
+                  Gallery
+                </Head>
+                <Cards signedIn={!!user} rows={featured} />
+              </section>
+            )}
+            {settings.demo && !recent.length ? (
+              <Demo signedIn={!!user} />
+            ) : (
+              <>
+                <Head href="/listings?sort=new" label={total ? "Browse all " + total.toLocaleString("en") + " listings" : undefined}>Just arrived</Head>
+                <Cards
+                  signedIn={!!user}
+                  rows={recent}
+                  empty="No live listings yet. Post your first ad for free."
+                />
+                {total > recent.length && <a className="browse-catalog" href="/listings?sort=new&page=4">More listings &rarr;</a>}
+              </>
+            )}
+            {cats.length > 0 && (
+              <section className="post-promo">
+                <div className="promo-photos" aria-hidden="true">
+                  {["camera", "living", "guitar"].map(photo => (
+                    <img key={photo} src={"/catalog/" + photo + ".webp"} alt="" loading="lazy" />
+                  ))}
                 </div>
-              ))}
-            </div>
-            <section className="panel">
-              <ShieldCheck /> Meet in public and inspect before paying.{" "}
-              <a href="/safety">Read safety tips →</a>
-            </section>
-            <section className="row spread">
-              <h2>Ready to sell?</h2>
-              <a className="btn" href={user ? "/post" : "/register"}>
-                {user ? "Post an Ad" : "Register to post for free"}
-              </a>
-            </section>
+                <div>
+                  <h2>What can you offer?</h2>
+                  <p>Sell a camera, rent out a room or teach guitar. Find people across Uganda looking for what you offer.</p>
+                  <span>Free for 30 days after approval</span>
+                </div>
+                <form action="/post">
+                  <input name="title" maxLength={110} aria-label="Ad title" placeholder="What are you offering?" />
+                  <select name="category" aria-label="Ad category" required>
+                    <option value="">Choose a category</option>
+                    {cats.map(cat => <option key={cat.slug} value={cat.slug}>{cat.name}</option>)}
+                  </select>
+                  <button type="submit">Post a free ad &rarr;</button>
+                </form>
+              </section>
+            )}
           </main>
         </>
       ),
+    };
+  }
+  if (route === "discover") {
+    const cat = cats.find((c) => c.slug === id);
+    check(cat, "Category unavailable.", 404);
+    const rows = await search(
+      q,
+      new URLSearchParams({ category: cat.slug, sort: "new" }),
+      undefined,
+      catalog,
+    );
+    return {
+      title: cat.name,
+      body: <Discovery cat={cat} rows={rows.slice(0, 12)} signedIn={!!user} />,
     };
   }
   if (route === "categories" && !id)
@@ -285,9 +320,9 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     if (sub) p.set("sub", decodeURIComponent(sub));
     const cat = cats.find((x) => x.slug === p.get("category"));
     check(!id || cat, "Category unavailable.", 404);
-    const rows = await search(q, p),
+    const rows = await search(q, p, undefined, catalog),
       title = cat?.name || "Browse listings";
-    const featured = id ? await search(q, p, sql`sponsored`) : [];
+    const featured = id && !catalog ? await search(q, p, sql`sponsored`) : [];
     const select = (k: string, label: string, items: (string | Row)[]) => (
       <Select
         k={k}
@@ -310,82 +345,96 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     return {
       title,
       body: (
-        <main>
-          <h1>{title}</h1>
-          {cat && (
-            <>
-              <p>
-                Browse {cat.name.toLowerCase()} advertised by individuals and
-                businesses across Uganda.
-              </p>
-              <div className="row">
-                {cat.subs.map((x: string) => (
-                  <a
-                    className="outline"
-                    key={x}
-                    href={
-                      "/categories/" + cat.slug + "/" + encodeURIComponent(x)
-                    }
-                  >
-                    {x}
-                  </a>
-                ))}
-              </div>
-            </>
-          )}
-          <form className="panel grid" action="/listings">
-            {input("q", "Keywords")}
-            {select("category", "Category", cats)}
-            {select(
-              "sub",
-              "Subcategory",
-              cat?.subs || [...new Set(cats.flatMap((x) => x.subs))],
-            )}
-            {input("min", "Min UGX", "number")}
-            {input("max", "Max UGX", "number")}
-            {input("district", "District")}
-            {input("town", "Town")}
-            {p.has("location") && input("location", "District or town")}
-            {select("condition", "Condition", conditions)}
-            {select("kind", "Seller type", ["Individual", "Business"])}
-            {cat?.attrs.map((x: string) => input("spec." + x, x))}
-            <Select
-              k="sort"
-              label="Sort"
-              items={[
-                "Most relevant",
-                "Newest",
-                "Price low to high",
-                "Price high to low",
-              ].map((name, i) => ({
-                name,
-                slug: ["relevant", "new", "low", "high"][i],
-              }))}
-              value={p.get("sort") || "relevant"}
-            />
-            <Tick
-              k="verified"
-              label="Verified sellers only"
-              on={p.has("verified")}
-            />
-            <button>Search</button>
-            <a href="/listings">Clear filters</a>
-          </form>
-          {featured.length > 0 && (
-            <>
-              <Head>Featured advertisements</Head>
-              <Cards rows={featured.slice(0, 4)} />
-            </>
-          )}
-          <Head>{id ? "Recent listings" : "Search results"}</Head>
-          <Cards rows={rows.slice(0, 12)} />
-          <Pager p={p} more={rows.length > 12} />
-          {id && (
-            <>
-              <Head>Related categories</Head>
-              <Categories cats={cats.filter((x) => x !== cat).slice(0, 6)} />
-            </>
-          )}
+        <main className="results">
+          <div className="crumb">
+            <a href="/">Market Access UG</a> / <h1>{title}</h1>
+          </div>
+          <div className="results-body">
+            <details className="filter-panel" open>
+              <summary>Filters</summary>
+              <form className="filters" action="/listings">
+                <h3>Categories</h3>
+                <a href="/categories">All categories</a>
+                {cat ? (
+                  <>
+                    <a href={"/categories/" + cat.slug}>{cat.name}</a>
+                    {cat.subs.map((x: string) => (
+                      <a
+                        className="sub"
+                        key={x}
+                        href={
+                          "/categories/" +
+                          cat.slug +
+                          "/" +
+                          encodeURIComponent(x)
+                        }
+                      >
+                        {x}
+                      </a>
+                    ))}
+                  </>
+                ) : (
+                  cats.map((c) => (
+                    <a key={c.slug} href={"/categories/" + c.slug}>
+                      {c.name}
+                    </a>
+                  ))
+                )}
+                {input("q", "Keywords")}
+                {select("category", "Category", cats)}
+                {select(
+                  "sub",
+                  "Subcategory",
+                  cat?.subs || [...new Set(cats.flatMap((x) => x.subs))],
+                )}
+                {input("min", "Min UGX", "number")}
+                {input("max", "Max UGX", "number")}
+                {input("district", "District")}
+                {input("town", "Town")}
+                {p.has("location") && input("location", "District or town")}
+                {select("condition", "Condition", conditions)}
+                {select("kind", "Seller type", ["Individual", "Business"])}
+                {cat?.attrs.map((x: string) => input("spec." + x, x))}
+                <Select
+                  k="sort"
+                  label="Sort"
+                  items={[
+                    "Most relevant",
+                    "Newest",
+                    "Price low to high",
+                    "Price high to low",
+                  ].map((name, i) => ({
+                    name,
+                    slug: ["relevant", "new", "low", "high"][i],
+                  }))}
+                  value={p.get("sort") || "relevant"}
+                />
+                <Tick
+                  k="verified"
+                  label="Verified sellers only"
+                  on={p.has("verified")}
+                />
+                <button>Search</button>
+                <a href="/listings">Clear filters</a>
+              </form>
+            </details>
+            <div className="results-list">
+              {catalog && rows.some((r) => r.demo) && (
+                <p>
+                  Demo catalog - Generated listings with illustrative photos
+                </p>
+              )}
+              {featured.length > 0 && (
+                <>
+                  <Head>Featured advertisements</Head>
+                  <Cards signedIn={!!user} rows={featured.slice(0, 4)} />
+                </>
+              )}
+              <Head>{id ? "Recent listings" : "Search results"}</Head>
+              <Cards signedIn={!!user} rows={rows.slice(0, 12)} />
+              <Pager p={p} more={rows.length > 12} />
+            </div>
+          </div>{" "}
         </main>
       ),
     };
@@ -425,6 +474,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
           {r.phone && <a href={"tel:+" + r.phone}>+{r.phone}</a>}
           <Head>Active listings</Head>
           <Cards
+            signedIn={!!user}
             rows={await search(q, new URLSearchParams(), sql`owner=${id}`)}
           />
         </main>
@@ -434,7 +484,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
 
   if (route === "listing" && uuid(id)) {
     const [r] = await q(
-      sql`select l.*,u.visible from live l join users u on l.owner=u.id where l.id=${id}`,
+      sql`select l.*,u.visible,u.created as joined,(select count(*) from events where ad=l.id and kind='View') as views from live l join users u on l.owner=u.id where l.id=${id}`,
     );
     check(r, "This listing is no longer available.", 404);
     const related = await q(
@@ -450,80 +500,11 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       description: r.description.slice(0, 150),
       image: "/media/" + r.images[0],
       body: (
-        <main data-view={id} itemScope itemType="https://schema.org/Product">
-          <div className="grid two">
-            <Gallery r={r} />
-            <div>
-              {r.sponsored && <mark>Sponsored</mark>}
-              <h1 itemProp="name">{r.title}</h1>
-              <strong>
-                {money(r.price)} · {r.pricing}
-              </strong>
-              <p>
-                {r.town}, {r.district} · {date(r.published)}
-              </p>
-              <Specs r={r} />
-              <h3>
-                {r.visible ? <a href={profile(r)}>{r.name}</a> : r.name}{" "}
-                <Verified r={r} />
-              </h3>
-              <div className="row">
-                <a
-                  className="btn"
-                  data-click="Telephone"
-                  href={"tel:+" + r.phone}
-                >
-                  Call +{r.phone}
-                </a>
-                <a
-                  className="btn green"
-                  data-click="WhatsApp"
-                  href={
-                    "https://wa.me/" +
-                    normalize(r.phone) +
-                    "?text=" +
-                    encodeURIComponent(
-                      "Hello, I saw your advertisement on Market Access UG. Is this item still available?",
-                    )
-                  }
-                >
-                  WhatsApp
-                </a>
-                {user ? (
-                  <Form a="favorite" id={id}>
-                    <button name="remove" value={fav ? "on" : "off"}>
-                      {fav ? "Remove favorite" : "Save favorite"}
-                    </button>
-                  </Form>
-                ) : (
-                  <a href="/login">Log in to save</a>
-                )}
-              </div>
-              <p>
-                <a href="/safety">
-                  Inspect before paying. Read our safety tips.
-                </a>
-              </p>
-              {p.has("sent") ? (
-                "Report received."
-              ) : (
-                <details>
-                  <summary>Report listing</summary>
-                  <Form a="report" id={id}>
-                    <Select k="kind" label="Reason" items={reasons} />
-                    <button>Submit report</button>
-                  </Form>
-                </details>
-              )}
-            </div>
-          </div>
-          <Head>Related listings</Head>
-          <Cards rows={related} />
-        </main>
+        <ListingDetail r={r} related={related} signedIn={!!user} url={url} category={cats.find(c=>c.slug===r.category)?.name || r.category} own={user?.id===r.owner} saved={!!fav} reported={p.has("sent")} />
       ),
     };
   }
-  return info(s);
+  return directory(path.slice(1), cats.map(({slug,name})=>({slug,name}))) ?? info(s);
 }
 export function Gallery({ r }: { r: Row }) {
   return (
@@ -551,7 +532,7 @@ export function Specs({ r }: { r: Row }) {
         {r.sub} · {r.condition}
       </p>
       {Object.entries(r.specs)
-        .filter(([, v]) => v)
+        .filter(([key, v]) => key !== "_contact" && v)
         .map(([k, v]) => (
           <div key={k}>
             {k} · {String(v)}
@@ -560,3 +541,4 @@ export function Specs({ r }: { r: Row }) {
     </>
   );
 }
+

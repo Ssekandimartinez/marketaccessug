@@ -1,5 +1,20 @@
+import { MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import {
+  Heart,
+  Tag,
+  UserRound,
+  ChevronRight,
+  ChevronLeft,
+  ChevronDown,
+  PawPrint,
+  Baby,
+  Ticket,
+  Gift,
+  BookOpen,
+  GraduationCap,
+  Volleyball,
+  X,
   Laptop,
   Shirt,
   Car,
@@ -149,26 +164,46 @@ export function Tick({
     </label>
   );
 }
-export function Categories({ cats }: { cats: Row[] }) {
-  const icons: Record<string, typeof Laptop> = {
-    electronics: Laptop,
-    fashion: Shirt,
-    vehicles: Car,
-    property: House,
-    "home-living": Sofa,
-    agriculture: Wheat,
-    construction: HardHat,
-    "beauty-care": Sparkles,
-    sports: Dumbbell,
-    "office-business": BriefcaseBusiness,
-    services: Wrench,
-  };
+
+const icons: Record<string, typeof Laptop> = {
+  jobs: BriefcaseBusiness,
+  pets: PawPrint,
+  family: Baby,
+  tickets: Ticket,
+  swap: Gift,
+  media: BookOpen,
+  lessons: GraduationCap,
+  leisure: Volleyball,
+  electronics: Laptop,
+  fashion: Shirt,
+  vehicles: Car,
+  property: House,
+  "home-living": Sofa,
+  agriculture: Wheat,
+  construction: HardHat,
+  "beauty-care": Sparkles,
+  sports: Dumbbell,
+  "office-business": BriefcaseBusiness,
+  services: Wrench,
+};
+export function Categories({
+  cats,
+  strip = false,
+}: {
+  cats: Row[];
+  strip?: boolean;
+}) {
   return (
     <div className="categories">
       {cats.map((r) => {
         const Icon = icons[r.slug] || LayoutGrid;
         return (
-          <a key={r.slug} href={"/categories/" + r.slug}>
+          <a
+            key={r.slug}
+            data-dept={strip ? r.slug : undefined}
+            aria-expanded={strip ? false : undefined}
+            href={"/discover/" + r.slug}
+          >
             <i>
               <Icon size={28} strokeWidth={1.85} />
             </i>
@@ -179,54 +214,99 @@ export function Categories({ cats }: { cats: Row[] }) {
     </div>
   );
 }
-export function Hero({ cats }: { cats: Row[] }) {
+export function Hero({
+  cats,
+  signedIn,
+  params,
+}: {
+  cats: Row[];
+  signedIn: boolean;
+  params: URLSearchParams;
+}) {
   return (
-    <section className="hero">
+    <section id="market-search" className="market-search">
       <div className="wrap">
-        <small>
-          <span className="flag" /> Uganda’s local marketplace
-        </small>
-        <h1>
-          Find What You Need.
-          <br />
-          <em>Sell What You Have.</em>
-        </h1>
-        <p>Discover products, services and businesses across Uganda.</p>
         <form action="/listings" className="finder">
           <label>
             <Search />
             <input
               name="q"
+              defaultValue={params.get("q") || ""}
               aria-label="Keyword"
               placeholder="What are you looking for?"
             />
           </label>
-          <label>
-            <LayoutGrid />
-            <select name="category" aria-label="Category">
-              <option value="">All categories</option>
-              {cats.map((x) => (
-                <option key={x.slug} value={x.slug}>
-                  {x.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Picker cats={cats} params={params} />
           <label>
             <MapPin />
             <input
               name="location"
+              defaultValue={
+                params.get("location") ||
+                params.get("district") ||
+                params.get("town") ||
+                ""
+              }
               aria-label="District or town"
-              placeholder="All Uganda"
+              placeholder="District or town"
             />
           </label>
-          <button>
-            <Search size={19} />
-            Search
-          </button>
+
+          <label>
+            <select
+              id="scope"
+              defaultValue={
+                params.get("location")
+                  ? "location"
+                  : params.get("district")
+                    ? "district"
+                    : params.get("town")
+                      ? "town"
+                      : "location"
+              }
+              disabled={
+                !params.get("location") &&
+                !params.get("district") &&
+                !params.get("town")
+              }
+              aria-label="Location filter"
+            >
+              <option value="location">All areas</option>
+              <option value="district">District</option>
+              <option value="town">Town</option>
+            </select>
+          </label>
+          <button type="submit">Find</button>
         </form>
-        <div className="row">
-          <Post /> <span>Free to list · No checkout fees</span>
+        <a className="quick" href="/post">
+          <Tag size={22} />
+          Advertise
+        </a>
+        <details className="mine">
+          <summary className="quick">
+            <UserRound size={22} />
+            Mine
+          </summary>
+          <div>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/inbox">Inbox</a>
+            <a href={signedIn ? "/dashboard/favorites" : "/login"}>Favorites</a>
+            <a href="/dashboard/listings">My listings</a>
+          </div>
+        </details>
+      </div>
+      <div className="departments">
+        <div className="wrap">
+          <button hidden className="cat-prev" aria-label="Previous categories">
+            <ChevronLeft />
+          </button>
+          <Categories cats={cats} strip />
+          <button className="cat-next" aria-label="More categories">
+            <ChevronRight />
+          </button>
+          {cats.map((c) => (
+            <Mega key={c.slug} cat={c} />
+          ))}
         </div>
       </div>
     </section>
@@ -255,30 +335,143 @@ export function Verified({ r }: { r: Row }) {
     </span>
   ) : null;
 }
+export function listingAge(value: string) {
+  const minutes = Math.floor((Date.now() - new Date(value).getTime()) / 60000);
+  if (minutes < 1) return "Just now";
+  const [count, unit] = minutes < 60 ? [minutes, "minute"] :
+    minutes < 1440 ? [Math.floor(minutes / 60), "hour"] :
+    [Math.floor(minutes / 1440), "day"];
+  return count + " " + unit + (count === 1 ? "" : "s") + " ago";
+}
+
+// Keep the same fictional contact on every surface, without storing phone data.
+export function demoSeller(r: Row) {
+  const seed = parseInt(r.id.slice(0, 8), 16);
+  const first = ["Aisha","Brian","Grace","Denis","Joan","Isaac","Sarah","Moses","Ruth","Emmanuel","Esther","Peter"][seed % 12];
+  const last = ["Kato","Nabirye","Okello","Mugisha","Nsubuga","Achieng","Ssemanda","Akello","Namuli","Opio","Kizza"][Math.floor(seed / 12) % 11];
+  const digits = String(100000 + seed % 900000);
+  return { first, last, phone: "+256 7XX " + digits.slice(0,3) + " " + digits.slice(3), seed };
+}
+
+export function demoDescription(r: Row) {
+  const {first, seed} = demoSeller(r);
+  const item = r.title.split(" - " + r.town)[0];
+  const lead: Record<string,string> = {
+    jobs: "We're hiring in " + r.town + ". Tell me about your experience and when you can start.",
+    property: "I'm based in " + r.town + ". Let me know when you'd like to meet and I'll share directions.",
+    services: "I work around " + r.town + ". Send me a few details about the work so I can confirm the cost.",
+    lessons: "I teach in " + r.town + ". Let me know your current level so I can plan our first lesson.",
+    pets: "I'm in " + r.town + ". I'm happy to answer questions and arrange a visit.",
+    tickets: "I'm in " + r.town + ". Ask me about availability before we meet.",
+  };
+  const pickup = [
+    "I can meet you in " + r.town + " after work. Please give me an hour's notice.",
+    "I'm near the main road in " + r.town + ". You're welcome to have a look before deciding.",
+    "I'm available in " + r.town + " on Saturday morning if you'd like to see it.",
+    "I can send more photos before you come to " + r.town + ". Just tell me which details you want to see.",
+  ][seed % 4];
+  return "Hi, I'm " + first + ". " + (lead[r.category] || pickup) + " " +
+    (r.pricing === "Negotiable" ? "I'm open to reasonable offers. " : "") +
+    "Please mention “" + item + "” when you get in touch.";
+}
+
+export function ContactLinks({r}: {r: Row}) {
+  const contact = r.specs?._contact || {};
+  const number = contact.whatsapp ?? r.phone;
+  const message = "Hi, I saw your listing for " + r.title + " on Market Access UG. Is it still available?";
+  return (
+    <div className="seller-links">
+      {number && <a className="chat-link" data-click="WhatsApp" data-ad={r.id}
+        href={"https://wa.me/" + number + "?text=" + encodeURIComponent(message)}
+        target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp</a>}
+      {contact.instagram && <a href={"https://www.instagram.com/" + contact.instagram + "/"}
+        target="_blank" rel="noopener noreferrer">Instagram</a>}
+      {contact.facebook && <a href={"https://www.facebook.com/" + contact.facebook}
+        target="_blank" rel="noopener noreferrer">Facebook</a>}
+    </div>
+  );
+}
+
+export function DemoContact({r}: {r: Row}) {
+  const {first, last, phone, seed} = demoSeller(r);
+  return (
+    <aside className="demo-contact">
+      <section>
+        <b className={"portrait tone-" + seed % 4}>{first[0]}{last[0]}</b>
+        <div>{first} {last}<small>{r.kind === "Business" ? "Business" : "Private"} · Demo</small></div>
+      </section>
+      <details>
+        <summary><Phone size={15}/> <span>Show number</span><span>Hide number</span></summary>
+        <output>{phone}</output>
+        <small>Fictional number · Demo only</small>
+      </details>
+      <details className="sample-chat">
+        <summary><MessageCircle size={16}/> WhatsApp</summary>
+        <p>Hi {first}, is your listing for {r.title} still available?</p>
+        <small>Message preview only. This demo seller cannot receive messages.</small>
+      </details>
+    </aside>
+  );
+}
+
 export function Cards({
+  signedIn = true,
   rows,
   empty = "No active listings here yet. Try another category or broaden your search.",
 }: {
+  signedIn?: boolean;
   rows: Row[];
   empty?: string;
 }) {
   return rows.length ? (
-    <div className="grid">
+    <div className="grid listing-grid">
       {rows.map((r) => (
-        <a className="card" key={r.id} href={"/listing/" + r.id}>
-          <img loading="lazy" alt={r.title} src={"/media/" + r.images[0]} />
-          <div>
-            {r.sponsored && <mark>Sponsored</mark>}
-            <strong>{money(r.price)}</strong>
-            <h3>{r.title}</h3>
-            <span>
-              <MapPin size={15} /> {r.town}, {r.district}
-            </span>
-            <p>
-              {r.name} <Verified r={r} />
-            </p>
-          </div>
-        </a>
+        <div className="ad-wrap" key={r.id}>
+          <a className="card" href={r.demoCategory ? "/categories/" + r.demoCategory : (r.demo ? "/sample/" : "/listing/") + r.id}>
+            <img
+              loading="lazy"
+              alt={r.title}
+              src={r.demo ? r.images[0] : "/media/" + r.images[0]}
+            />
+            <div>
+              {r.demo ? <mark>{r.sponsored ? "Demo · Spotlight" : "Demo"}</mark> : r.sponsored && <mark>Spotlight</mark>}
+              <h3>{r.demo && r.town ? r.title.split(" - " + r.town)[0] : r.title}</h3>
+              <strong>{money(r.price)}</strong>
+              {r.demo && !r.demoCategory && <em>{[r.condition !== "Not applicable" && r.condition, r.pricing].filter(Boolean).join(" · ")}</em>}
+              <span><MapPin size={15} />{Array.from(new Set([r.town, r.district].filter(Boolean))).join(", ")}</span>
+              <small>{r.published && listingAge(r.published)}{r.demoCategory && " - Demo"}</small>
+              {r.demoCategory && r.delivery && <em>{r.delivery}</em>}
+              {!r.demo && <p>{r.name} <Verified r={r} /></p>}
+            </div>
+          </a>
+          {!r.demo && <ContactLinks r={r} />}
+          {r.demo && !r.demoCategory && <DemoContact r={r} />}
+          {r.demo && signedIn && !r.demoCategory ? (
+            <Form cls="save-ad" a="demo-favorite" id={r.id}>
+              <button name="remove" value={r.saved?"on":"off"} aria-label={(r.saved?"Remove demo ":"Save demo ")+r.title} aria-pressed={!!r.saved}>
+                <Heart size={18} fill={r.saved?"currentColor":"none"}/>
+              </button>
+            </Form>
+          ) : r.demo ? (
+            <button type="button" className="demo-heart" data-demo={r.id} aria-pressed="false" aria-label={"Save demo " + r.title}>
+              <Heart size={18} />
+            </button>
+          ) : signedIn ? (
+            <Form cls="save-ad" a="favorite" id={r.id}>
+              <button aria-label={"Save " + r.title}>
+                <Heart size={18} />
+              </button>
+            </Form>
+          ) : (
+            <a
+              className="save-login"
+              href="/login"
+              aria-label={"Log in to save " + r.title}
+            >
+              <Heart size={18} />
+            </a>
+          )}
+        </div>
       ))}
     </div>
   ) : (
@@ -311,20 +504,47 @@ export function Avatar({ r }: { r: Row }) {
     <i>{r.name.slice(0, 2).toUpperCase()}</i>
   );
 }
-export function Demo() {
+
+export function Demo({ signedIn }: { signedIn: boolean }) {
+  const examples = [
+    ["Sports car", 85000000, "vehicles"],
+    ["MacBook Pro", 2450000, "electronics"],
+    ["Red running shoes", 120000, "fashion"],
+    ["Three-seater sofa", 780000, "home-living"],
+    ["Road bike", 480000, "vehicles"],
+    ["Smartwatch", 85000, "fashion"],
+    ["Wireless headphones", 155000, "electronics"],
+    ["Smartphone", 390000, "electronics"],
+    ["House for rent", 1800000, "property"],
+    ["One-bedroom apartment for rent", 650000, "property", "apartment"],
+    ["Road bicycle", 540000, "vehicles", "bike2"],
+    ["Shoulder bag", 130000, "fashion", "bag"],
+    ["Bookshelf speaker", 210000, "electronics", "audio"],
+    ["Acoustic guitar", 420000, "media", "guitar"],
+    ["Family home for sale", 245000000, "property", "boxes"],
+    ["Digital camera", 950000, "electronics", "camera"],
+    ["Office chair", 185000, "home-living", "chair"],
+  ] as const;
   return (
-    <section className="panel">
-      <h3>Sample Business — Demo Profile</h3>
-      <div className="grid">
-        {["Laptop", "Mountain bike", "Dining chairs"].map((x, i) => (
-          <div key={x}>
-            <mark>DEMO — NOT A REAL LISTING</mark>
-            <h3>{x}</h3>
-            {money([950000, 240000, 120000][i])} · Example only
+    <>
+      {["Gallery", "Just arrived"].map((title, j) => (
+        <section key={title} className={j ? "" : "showcase"}>
+          <div className="row spread">
+            <h2>{title}</h2>
+            {!j && <a href="/post">Place your ad here</a>}
           </div>
-        ))}
-      </div>
-    </section>
+          <Cards signedIn={signedIn} rows={examples.map(([title, price, demoCategory, photo], i) => ({
+            id: "example-" + i, title, price, demoCategory, demo: true,
+            images: [photo ? "/catalog/" + photo + ".webp" : "/sample-" + i + ".webp"],
+            town: ["Kampala", "Entebbe", "Jinja", "Wakiso", "Mukono"][i % 5],
+            sponsored: i === 0 || i === 6,
+            published: new Date(Date.now() - (i + 1) * 3600000),
+            delivery: demoCategory === "property" ? null : i % 2 ? "Delivery or collection" : "Collection only",
+          })).slice(j ? 4 : 0, j ? undefined : 4)} />
+        </section>
+      ))}
+      <p className="demo-note">DEMO — NOT A REAL LISTING</p>
+    </>
   );
 }
 export function Pager({ p, more }: { p: URLSearchParams; more: boolean }) {
@@ -340,5 +560,139 @@ export function Pager({ p, more }: { p: URLSearchParams; more: boolean }) {
       {(n > 1 || more) && "Page " + n}
       {more && <a href={link(n + 1)}>Next →</a>}
     </div>
+  );
+}
+
+const art: Record<string, string[]> = {
+  property: ["house"],
+  "home-living": ["chair", "potted_plant"],
+  vehicles: ["automobile", "bicycle"],
+  fashion: ["t-shirt", "sunglasses"],
+  jobs: ["briefcase", "notebook"],
+  electronics: ["laptop", "mobile_phone"],
+  family: ["teddy_bear", "baby_bottle"],
+  pets: ["dog_face", "cat_face"],
+  leisure: ["camping", "soccer_ball"],
+  media: ["books", "clapper_board"],
+  tickets: ["admission_tickets", "performing_arts"],
+  services: ["toolbox", "wrench"],
+  swap: ["shopping_bags", "wrapped_gift"],
+  lessons: ["graduation_cap", "books"],
+};
+function Artwork({ slug }: { slug: string }) {
+  const Icon = icons[slug] || LayoutGrid;
+  return (
+    <div className="dept-art" aria-hidden="true">
+      {art[slug]?.map((k) => (
+        <img key={k} src={"/departments/" + k + ".webp"} alt="" />
+      )) || <Icon size={65} />}
+    </div>
+  );
+}
+function Picker({ cats, params }: { cats: Row[]; params: URLSearchParams }) {
+  const current = cats.find((c) => c.slug === params.get("category"));
+  const selected = current?.subs.includes(params.get("sub"))
+    ? params.get("sub")
+    : "";
+  return (
+    <div className="picker">
+      <input type="hidden" name="category" value={current?.slug || ""} />
+      <input type="hidden" name="sub" value={selected || ""} />
+      <button type="button" className="pick-toggle" aria-expanded="false">
+        <span>{selected || current?.name || "All categories"}</span>
+        <ChevronDown />
+      </button>
+      <div className="pick-menu" hidden>
+        <div className="pick-list">
+          <button type="button" data-choice="">
+            <LayoutGrid />
+            All categories
+          </button>
+          {cats.map((c) => {
+            const Icon = icons[c.slug] || LayoutGrid;
+            return (
+              <button key={c.slug} type="button" data-choice={c.slug}>
+                <Icon />
+                {c.name}
+                <ChevronRight size={16} />
+              </button>
+            );
+          })}
+        </div>
+        {cats.map((c) => (
+          <div className="pick-subs" hidden key={c.slug} data-options={c.slug}>
+            {[...c.subs].sort().map((x) => (
+              <button key={x} type="button" data-choice={c.slug} data-sub={x}>
+                {x}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+const subLink = (c: Row, x: string) =>
+  "/categories/" + c.slug + "/" + encodeURIComponent(x);
+function Mega({ cat }: { cat: Row }) {
+  const size = Math.ceil(cat.subs.length / 3);
+  return (
+    <div hidden className="mega" data-menu={cat.slug}>
+      <div className="intro">
+        <h3>{cat.name}</h3>
+        <Artwork slug={cat.slug} />
+        <a href={"/discover/" + cat.slug}>Discover category</a>
+      </div>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="sub-links">
+          {cat.subs.slice(i * size, (i + 1) * size).map((x: string) => (
+            <a key={x} href={subLink(cat, x)}>
+              {x}
+            </a>
+          ))}
+          {i === 2 && (
+            <a className="all" href={"/categories/" + cat.slug}>
+              All in {cat.name}
+            </a>
+          )}
+        </div>
+      ))}
+      <button aria-label="Close categories">
+        <X />
+      </button>
+    </div>
+  );
+}
+export function Discovery({
+  cat,
+  rows,
+  signedIn,
+}: {
+  cat: Row;
+  rows: Row[];
+  signedIn: boolean;
+}) {
+  return (
+    <main className="discover">
+      <section className="dept-banner">
+        <div>
+          <h1>{cat.name}</h1>
+          <Artwork slug={cat.slug} />
+        </div>
+        <div className="chips">
+          {cat.subs.map((x: string) => (
+            <a key={x} href={subLink(cat, x)}>
+              {x}
+            </a>
+          ))}
+        </div>
+      </section>
+      <Head href={"/categories/" + cat.slug}>Just arrived</Head>
+      <Cards
+        rows={rows}
+        signedIn={signedIn}
+        empty={"No live ads in " + cat.name + " yet."}
+      />
+    </main>
   );
 }

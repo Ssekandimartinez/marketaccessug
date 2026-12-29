@@ -1,8 +1,25 @@
 # Deployment runbook
+## Current hosted site
+
+https://market-access-ug.marketaccessug.workers.dev runs on the market-access-ug Worker with Neon project summer-water-23020168. For this site use `wrangler.free.jsonc`. The default configuration below targets a separate R2 and AI setup. Do not use the default configuration when updating the live site.
+
+The hosted database uses migrations 001 through 004 and the market_runtime role with docs/runtime-grants.sql. DATABASE_URL is a Worker secret. Hosted passwords use salted SHA-256 pre-hashing and pgcrypto bcrypt. Local tests use PBKDF2. Keep pgcrypto installed. Private images use media_files with a 200 MB application threshold. Monitor Neon storage and transfer, including unattached uploads. The assistant uses local guides.
+
+Run `node_modules/.bin/wrangler deploy --config wrangler.free.jsonc --dry-run` to check a release. For an authorized update, authenticate to the correct account and omit --dry-run. Verify HTTPS, registration, login and private image access after propagation.
+
+Recovery delivery, registration ownership verification and administrator selection remain outstanding. Confirm the owner's user ID independently before granting administrator privileges.
+
+### Demo catalog
+
+The hosted database already contains the demo catalog. For a fresh database only, after migrations 001 through 004, pass the JSON array returned by `select slug,subs from categories where enabled order by pos,name` to `node --import tsx db/catalog.ts` on stdin. Apply the generated SQL, then db/005.sql with the market_runtime role present. Keep CATALOG enabled in the Worker. Use Admin > Platform Settings to show or hide the catalog. Admin > Demo listings supports search and individual visibility. The demo records are separate from ads and seller metrics.
+
+Run `node --import tsx tests/catalog-counts.ts` for isolated catalog and permissions tests. Set CATALOG_URL to the site origin before running `node --import tsx tests/catalog.ts` for live browser checks.
+
+## Alternative configuration with R2
 No deployment, provider resource creation, quota alert, custom domain, GitHub publish or paid upgrade is implied by build success. Use an isolated staging environment first. All commands should run from D: with the paths used by market.ps1. Keep secrets out of command lines, source, Git and chat.
 
 1. Confirm account ownership, free quotas and approval for any overage risk. See architecture.md. Do not activate R2 billing, a domain, paid compute or outbound messaging without owner approval. Configure provider usage alerts where offered. Review requests, CPU, Neon compute, storage, egress and R2 operation classes daily. At 80 percent suspend new uploads or close staging, investigate spikes and wait for quota reset. Do not rely on alerts as a spending cap.
-2. In [Neon Console](https://console.neon.tech/) select a dedicated free project and isolated development branch. Use SQL Editor as the migration owner for db/001.sql once. Create a separate runtime role with schema usage, SELECT and needed inserts and updates, delete only for tokens and favorites, no schema changes, no audit modification or truncation. Use Connect to obtain the runtime role connection string with TLS. Store as DATABASE_URL through the Cloudflare secret prompt. The Worker uses Neon HTTP.
+2. In [Neon Console](https://console.neon.tech/) select a dedicated free project and isolated development branch. Use SQL Editor as the migration owner to apply db/001.sql, db/002.sql and db/003.sql in order, skipping migrations already applied. Messaging requires SELECT and INSERT on listing_messages, UPDATE on its read_at column and USAGE on listing_messages_id_seq. Create a separate runtime role with schema usage, SELECT and needed inserts and updates, delete only for tokens and favorites, no schema changes, no audit modification or truncation. Use Connect to obtain the runtime role connection string with TLS. Store as DATABASE_URL through the Cloudflare secret prompt. The Worker uses Neon HTTP.
 3. In [Cloudflare Dashboard](https://dash.cloudflare.com/) select Workers & Pages and R2. After cost approval provision a private Standard bucket and match the MEDIA binding in wrangler.jsonc. Leave public access off. No S3 API key is needed. Set up a workers.dev subdomain. Obtain scoped Wrangler access via login, or a narrowly scoped Cloudflare API token from My Profile for CI. Never use the global API key.
 4. Arrange an approved HTTPS recovery delivery service supporting both email and phone. Its endpoint accepts POST JSON with login and link, and Authorization Bearer RECOVERY_TOKEN. Obtain the URL and token from that service. Deliver only to the specified account identifier, redact tokens from logs and restrict access. Recovery deliberately returns unavailable if this is missing.
 5. Run the checks in README. In a protected staging account, run the local Wrangler CLI from node_modules/.bin with login, then secret put DATABASE_URL, secret put RECOVERY_URL and secret put RECOVERY_TOKEN. Enter values only when prompted. Confirm the target Worker and branch. Use wrangler deploy only after authorization. Restrict staging access until launch gates pass.

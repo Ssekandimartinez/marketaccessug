@@ -22,7 +22,8 @@ import {
   profile,
   Pager,
 } from "./ui";
-import { Metrics, Chart, Shell } from "./dashboard";
+import { Metrics, Chart } from "./dashboard";
+import { Overview, ConsoleLayout } from "./console";
 import { Gallery, Specs } from "./pages";
 function Category({ r = {} }: { r?: Row }) {
   return (
@@ -83,6 +84,7 @@ export async function admin(s: State, tab = ""): Promise<Result> {
       settings: "Platform Settings",
       admins: "Admin Management",
     });
+  if (full && s.c.env.CATALOG) links.demos = "Demo listings";
   if (full || u.role === "support") links.support = "Support";
   check(
     u.role !== "member" && Object.hasOwn(links, tab),
@@ -103,7 +105,33 @@ export async function admin(s: State, tab = ""): Promise<Result> {
       );
     parts.push(<Pager p={p} more={rows.length > 20} />);
   }
-  if ((!tab || tab === "analytics") && full) {
+  if (!tab && full) {
+    const period = p.get("days") === "30" ? 30 : 7;
+    const [r] = await q(sql`select
+      (select count(*) from users) "Registered users",
+      (select count(distinct owner) from live) "Active sellers",
+      (select count(*) from live where sponsored) "Sponsored",
+      (select count(*) from users where verification='Requested') "Verification requests",
+      (select count(*) from reports where status in ('New','Under Review')) "Open reports",
+      (select count(*) from messages where not closed) "Open tickets",
+      count(*) "Total listings", count(*) filter(where status='Pending') "Pending listings" from ads`);
+    const days = await q(sql`with dates as (
+      select (now() at time zone 'Africa/Kampala')::date - i as d
+      from generate_series(0,${period}::int-1) i
+    ), events as (
+      select created, 'ads' as kind from ads where created >= now()-interval '30 days'
+      union all select created, 'members' from users where created >= now()-interval '30 days'
+      union all select created, 'reports' from reports where created >= now()-interval '30 days'
+    )
+    select to_char(d,'DD Mon') label, count(*) filter(where kind='ads') ads,
+      count(*) filter(where kind='members') members, count(*) filter(where kind='reports') reports
+    from dates left join events on (created at time zone 'Africa/Kampala')::date=d
+    group by d order by d`);
+    const categories = await q(sql`select coalesce(c.name,l.category,'Uncategorized') label,count(*) n
+      from live l left join categories c on c.slug=l.category group by 1 order by 2 desc,1`);
+    parts.push(<Overview r={r} days={days} categories={categories} period={period}/>);
+  }
+  if (tab === "analytics" && full) {
     const [r] = await q(
       sql`select (select count(*) from users) "Registered users",(select count(distinct owner) from live) "Active sellers",count(*) "Total listings",(select count(*) from live) "Active",count(*) filter(where status='Pending') "Pending",(select count(*) from reports) "Reports",(select count(*) from live where sponsored) "Sponsored" from ads`,
     );
@@ -153,13 +181,52 @@ export async function admin(s: State, tab = ""): Promise<Result> {
         activated.
       </p>,
     );
+  if (full && s.c.env.CATALOG && ["", "listings", "demos", "settings"].includes(tab)) {
+    const [stats] = await q(sql`select count(*)::int as total, count(*) filter(where hidden)::int as hidden,
+      (select demo from settings where id=1) as enabled from preview_samples`);
+    parts.push(<section className="panel">
+      <h2><a href="/admin/demos">Demo listings</a></h2>
+      <p>{stats.total.toLocaleString("en")} examples · {stats.enabled ? (stats.total-stats.hidden).toLocaleString("en") : 0} visible</p>
+      <p>Seller totals and moderation queues exclude demo listings.</p>
+      <a href="/admin/settings">Change catalog visibility</a>
+    </section>);
+  }
+  if (tab === "demos") {
+    const term = (p.get("q") || "").trim().slice(0,120);
+    const category = p.get("category") || "";
+    const cats = await q(sql`select slug,name from categories order by name`);
+    parts.push(<form className="panel" method="get" action="/admin/demos">
+      <label>Category<select name="category" defaultValue={category}>
+        <option value="">All categories</option>
+        {cats.map(c=><option key={c.slug} value={c.slug}>{c.name}</option>)}
+      </select></label>
+      <label>Title or listing ID<input name="q" defaultValue={term} maxLength={120}/></label>
+      <Tick k="hidden" on={p.has("hidden")} label="Only hidden demos"/>
+      <button>Search</button> <a href="/admin/demos">Clear</a>
+    </form>);
+    const rows = await q(sql`select id, title, category, sub, images[1] as photo, price, hidden
+      from preview_samples where true
+      ${category ? sql`and category=${category}` : sql.raw("")}
+      ${p.has("hidden") ? sql`and hidden` : sql.raw("")}
+      ${uuid(term) ? sql`and id=${term}` : term ? sql`and strpos(lower(title),lower(${term}))>0` : sql.raw("")}
+      order by published desc,id ${limit}`);
+    show(rows, r=><>
+      <img loading="lazy" width="140" src={r.photo} alt=""/>
+      <h3>{r.title}</h3><p>{r.sub} · {money(r.price)}</p>
+      {r.hidden ? <p>Hidden</p> : <a href={"/sample/"+r.id}>View demo</a>}
+      <Form a="demo-visibility" id={r.id}>
+        <input type="hidden" name="filters" value={p.toString()}/>
+        <button name="hide" value={r.hidden ? "off":"on"}>{r.hidden ? "Restore demo":"Hide demo"}</button>
+      </Form>
+    </>);
+  }
   if (tab === "settings")
     parts.push(
       <Form a="demo">
         <Tick
           k="demo"
           on={(await q(sql`select demo from settings`))[0].demo}
-          label="Show separate demonstration section"
+          label="Show demo listings on the public site"
         />
         <button>Save settings</button>
       </Form>,
@@ -341,11 +408,11 @@ export async function admin(s: State, tab = ""): Promise<Result> {
   return {
     title: links[tab],
     body: (
-      <Shell base="/admin" links={links} tab={tab}>
+      <ConsoleLayout user={u} links={links} tab={tab}>
         {parts.map((x, i) => (
           <div key={i}>{x}</div>
         ))}
-      </Shell>
+      </ConsoleLayout>
     ),
   };
 }

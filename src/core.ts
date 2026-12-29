@@ -9,11 +9,13 @@ export type Bucket = {
 };
 export type Env = {
   Bindings: {
+    AI?: { run(model: string, input: {messages: {role:string; content:string}[]; max_tokens:number; temperature:number}): Promise<{response?:string}> };
     DATABASE_URL: string;
     MEDIA: Bucket;
     RECOVERY_URL?: string;
     RECOVERY_TOKEN?: string;
     LOCAL?: Query;
+    CATALOG?: boolean;
   };
 };
 export type C = Context<Env>;
@@ -105,6 +107,7 @@ export async function search(
   q: Query,
   p: URLSearchParams,
   scope: SQL = sql`true`,
+  preview = false,
 ) {
   let where = scope;
   if (p.get("location"))
@@ -115,7 +118,10 @@ export async function search(
   const keyword = p.get("q")?.trim().slice(0, 120);
   const vector = sql`to_tsvector('simple',title||' '||description)`;
   const term = sql`plainto_tsquery('simple',${keyword || ""})`;
-  if (keyword)
+  if (keyword && preview) {
+    for (const word of keyword.toLowerCase().split(/\s+/))
+      where = sql`${where} and strpos(lower(title||' '||description),${word})>0`;
+  } else if (keyword)
     where = sql`${where} and (${vector} @@ ${term} or strpos(lower(title),lower(${keyword}))>0)`;
   if (p.get("verified")) where = sql`${where} and verification='Verified'`;
   for (const k of ["min", "max"])
@@ -133,7 +139,7 @@ export async function search(
         ? sql`price asc,`
         : sort === "high"
           ? sql`price desc,`
-          : keyword && sort !== "new"
+          : !preview && keyword && sort !== "new"
             ? sql`ts_rank(${vector},${term}) desc,`
             : sql.raw("");
   const page = Math.max(
@@ -141,6 +147,6 @@ export async function search(
     Math.min(100000, parseInt(p.get("page") || "1") || 1),
   );
   return q(
-    sql`select * from live where ${where} order by ${order}published desc,id limit 13 offset ${(page - 1) * 12}`,
+    sql`select * from ${preview ? sql`preview_listings` : sql`live`} where ${where} order by ${order}published desc,id limit 13 offset ${(page - 1) * 12}`,
   );
 }

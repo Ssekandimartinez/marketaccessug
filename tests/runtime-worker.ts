@@ -15,6 +15,7 @@ export default {
           images: ["photo"],
           name: "Example",
           slug: "other",
+          subs: ["General"],
           demo: false,
           n: 0,
         },

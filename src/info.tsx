@@ -1,3 +1,4 @@
+import { guides } from "./footer";
 import { type State, check } from "./core";
 import { Form, Field, Select, type Result } from "./ui";
 export function Password({ optional = false }) {
@@ -24,7 +25,6 @@ export function info({ url }: State): Result {
   const page = url.pathname.slice(1),
     p = url.searchParams;
   const names: Record<string, string> = {
-    about: "About Market Access UG",
     contact: "Contact support",
     safety: "Safety tips",
     terms: "Terms and Conditions",
@@ -34,6 +34,27 @@ export function info({ url }: State): Result {
     forgot: "Forgot password",
     reset: "Reset password",
   };
+  const guide = guides.get(page);
+  if (guide)
+    return {
+      title: guide.label,
+      body: (
+        <main className="narrow">
+          <section className="panel">
+            <h1>{guide.label}</h1>
+            {guide.body?.split("\n").map((paragraph, i) => (
+              <p
+                key={paragraph}
+                id={page === "mobile" ? ["iPhone", "Android"][i] : undefined}
+              >
+                {paragraph}
+              </p>
+            ))}
+            {guide.action && <a href={guide.action[0]}>{guide.action[1]} →</a>}
+          </section>
+        </main>
+      ),
+    };
   check(Object.hasOwn(names, page), "Page not found.", 404);
   const title = names[page];
   const login = <Field k="login" label="Email or Ugandan phone" max={254} />;
@@ -45,6 +66,7 @@ export function info({ url }: State): Result {
           <h1>{title}</h1>
           {page === "register" && (
             <Form a="register">
+              <input type="hidden" name="next" value={p.get("next") || ""} />
               <Field
                 k="name"
                 label="Full name or public business name"
@@ -74,7 +96,7 @@ export function info({ url }: State): Result {
               <input type="hidden" name="next" value={p.get("next") || ""} />
               <button>Login</button>
               <a href="/forgot">Forgot password?</a>
-              <a href="/register">Register</a>
+              <a href={p.has("next") ? "/register?next=" + encodeURIComponent(p.get("next")!) : "/register"}>Register</a>
             </Form>
           )}
           {page === "forgot" &&
@@ -106,21 +128,6 @@ export function info({ url }: State): Result {
                 <button>Send message</button>
               </Form>
             ))}
-          {page === "about" && (
-            <>
-              <p>
-                Market Access UG connects people buying and selling goods and
-                services across Uganda. Our goal is to make local trade easier
-                to discover, from agricultural equipment to repairs.
-              </p>
-              <p>
-                We want every seller, from an individual with one item to a
-                business with a catalogue, to reach local buyers. Browse freely,
-                advertise at no charge and negotiate directly. We do not collect
-                payment.
-              </p>
-            </>
-          )}
           {page === "safety" && (
             <>
               <h3>Before meeting</h3>
@@ -198,6 +205,7 @@ export function info({ url }: State): Result {
           )}
           {page === "privacy" && (
             <>
+              <p>AI support may send your latest four questions to Cloudflare Workers AI to generate a reply. Avoid sharing personal or sensitive information. Closing the chat clears the conversation from the widget.</p>
               <h3>Information and purposes</h3>
               <p>
                 We use sign-in details, password hashes, profile data and
@@ -207,10 +215,10 @@ export function info({ url }: State): Result {
                 information in images.
               </p>
               <p>
-                We store favorites, support messages, reports, verification
+                We store buyer and seller conversations, favorites, support messages, reports, verification
                 decisions and audit logs to deliver the service and prevent
                 abuse. We count ad views and contact clicks. We cannot see
-                whether calls or messages succeeded.
+                whether phone calls or external messages succeeded.
               </p>
               <h3>Cookies, security and providers</h3>
               <p>

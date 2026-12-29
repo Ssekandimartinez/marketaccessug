@@ -18,6 +18,7 @@ import {
   Problem,
 } from "./core";
 import { action } from "./actions";
+import { assistant } from "./assistant";
 import { page, Layout } from "./pages";
 const app = new Hono<Env>();
 app.use(
@@ -73,6 +74,7 @@ app.all("*", async (c) => {
     path = url.pathname,
     method = c.req.method;
   c.header("Cache-Control", "private, no-store");
+  if (path.startsWith("/sample/")) c.header("X-Robots-Tag", "noindex");
   if (path === "/robots.txt")
     return c.text(
       "User-agent: *\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /api/\nSitemap: " +
@@ -106,7 +108,6 @@ app.all("*", async (c) => {
           "/",
           "/listings",
           "/businesses",
-          "/about",
           "/contact",
           "/safety",
           ...rows.map((r) => r.path),
@@ -122,9 +123,14 @@ app.all("*", async (c) => {
       sql`select 1 from media m where m.id=${key} and ready and (owner=${user?.id || null} or ${mod(user)} or exists(select from live where m.id=any(images) or avatar=m.id) or exists(select from users where avatar=m.id and visible and not blocked))`,
     );
     check(r, "Image unavailable.", 404);
-    const file = await c.env.MEDIA.get(key);
+    const file = c.env.MEDIA
+      ? await c.env.MEDIA.get(key)
+      : (await q(sql`select encode(content,'base64') as data from media_files where id=${key}`))[0];
     check(file, "Image unavailable.", 404);
-    return new Response(file.body, {
+    const body = "data" in file
+      ? Uint8Array.from(atob(file.data), ch => ch.charCodeAt(0))
+      : file.body;
+    return new Response(body, {
       headers: {
         "Content-Type": "image/webp",
         "Cache-Control": "private, no-store",
@@ -134,7 +140,7 @@ app.all("*", async (c) => {
   if (method === "POST" || method === "PUT") {
     const a = path.split("/")[2];
     check(/^\/api\/[a-z-]+$/.test(path), "Unknown endpoint.", 404);
-    const limit = ["login", "register", "forgot", "support", "reset"].includes(
+    const limit = ["login", "register", "forgot", "support", "reset", "assistant"].includes(
       a,
     )
       ? 10
@@ -154,11 +160,20 @@ app.all("*", async (c) => {
     check(
       method === "POST" && Number(c.req.header("content-length") || 0) < 65536,
     );
+    if (a === "assistant") return assistant(c);
     const to = await action(state, a);
     return to ? c.redirect(to, 303) : c.body(null, 204);
   }
   if (!user && /^\/(post|dashboard|admin)(\/|$)/.test(path))
-    return c.redirect("/login" + (path === "/post" ? "?next=/post" : ""));
+    return c.redirect("/login" + (path === "/post" ? "?next=/post" + encodeURIComponent(url.search) : ""));
+  if (path === "/inbox" || path.startsWith("/inbox/")) {
+    c.header("X-Robots-Tag", "noindex");
+    if (!user) return c.redirect("/login?next=" + encodeURIComponent(path.split("/").slice(0,3).join("/")));
+  }
+  if (user) {
+    const [counts] = await q(sql`select count(*)::int unread from listing_messages where recipient=${user.id} and read_at is null`);
+    user.unread = counts.unread;
+  }
   const cats = await q(
     sql`select c.*, (select count(*)::int from live where category=c.slug) as n from categories c where enabled order by pos,name`,
   );
@@ -208,7 +223,19 @@ async function media(s: State, a: string) {
     sql`update media set bytes=${buf.byteLength} where id=${key} and owner=${u.id} and expires>now() and bytes is null returning id`,
   );
   check(r, "Expired or used upload.", 403);
-  await c.env.MEDIA.put(key, buf);
+  if (c.env.MEDIA) {
+    await c.env.MEDIA.put(key, buf);
+  } else {
+    const bytes = new Uint8Array(buf);
+    let raw = "";
+    for (let i = 0; i < bytes.length; i += 16384)
+      raw += String.fromCharCode(...bytes.subarray(i, i + 16384));
+    const [saved] = await q(sql`insert into media_files(id,content)
+      select ${key},decode(${btoa(raw)},'base64')
+      where (select coalesce(sum(octet_length(content)),0) from media_files) + ${bytes.length} <= 200000000
+      returning id`);
+    check(saved, "Image storage is full. Contact support.", 503);
+  }
   await q(sql`update media set ready=true where id=${key}`);
   return c.body(null, 204);
 }

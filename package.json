@@ -4,10 +4,14 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "catalog": "tsx src/dev.ts --catalog",
     "test": "tsx --test tests/market.test.ts",
     "runtime": "node tests/runtime.mjs",
     "browser": "tsx tests/browser.ts",
+    "links": "tsx tests/links.ts",
     "dev": "tsx src/dev.ts",
+    "preview": "tsx watch src/dev.ts --preview",
+    "sandbox": "tsx src/dev.ts --sandbox",
     "lint": "oxlint src tests public/app.js",
     "check": "tsc",
     "build": "wrangler deploy --dry-run --outdir dist"

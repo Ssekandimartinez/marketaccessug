@@ -30,6 +30,17 @@ try {
       ),
       page.url(),
     );
+  await page.goto("/discover/jobs");
+  await page.hover("[data-dept=family]");
+  await page.click("[data-menu=family] .intro a");
+  await page.waitForURL("**/discover/family");
+  await page.click(".pick-toggle");
+  await page.hover(".pick-list [data-choice=vehicles]");
+  await page.click("[data-sub=Cars]");
+  await page.click(".finder button[type=submit]");
+  await page.waitForURL("**/listings?*");
+  assert.equal(new URL(page.url()).searchParams.get("sub"), "Cars");
+  assert.equal(new URL(page.url()).searchParams.get("category"), "vehicles");
   for (const width of [1440, 768, 375]) {
     await page.setViewportSize({ width, height: 940 });
     await page.goto("/");
@@ -72,8 +83,9 @@ try {
   await fits();
   assert.match(await page.innerText("main"), /Pending/);
   await page.goto("/");
+  await page.click("#search-toggle");
   await fill("location", "Kampala");
-  await page.click(".finder button");
+  await page.click(".finder button[type=submit]");
   await page.waitForURL("**/listings?*");
   await fits();
   assert.deepEqual(errors, []);
