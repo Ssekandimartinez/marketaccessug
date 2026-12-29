@@ -42,6 +42,8 @@ if (
   await pg.close();
 } else {
   const server = new Hono()
+    // Local preview photos never enter the Worker asset bundle.
+    .use("/catalog/:photo", useCatalog ? serveStatic({ root: "./.work/review" }) : (_, next) => next())
     .use(
       "*",
       serveStatic({

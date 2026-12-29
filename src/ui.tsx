@@ -1,3 +1,4 @@
+import { demoImages } from "./demo-images";
 import { MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import {
@@ -431,7 +432,7 @@ export function Cards({
             <img
               loading="lazy"
               alt={r.title}
-              src={r.demo ? r.images[0] : "/media/" + r.images[0]}
+              src={r.demo ? demoImages(r)[0] : "/media/" + r.images[0]}
             />
             <div>
               {r.demo ? <mark>{r.sponsored ? "Demo · Spotlight" : "Demo"}</mark> : r.sponsored && <mark>Spotlight</mark>}
@@ -507,23 +508,23 @@ export function Avatar({ r }: { r: Row }) {
 
 export function Demo({ signedIn }: { signedIn: boolean }) {
   const examples = [
-    ["Sports car", 85000000, "vehicles"],
-    ["MacBook Pro", 2450000, "electronics"],
-    ["Red running shoes", 120000, "fashion"],
-    ["Three-seater sofa", 780000, "home-living"],
-    ["Road bike", 480000, "vehicles"],
-    ["Smartwatch", 85000, "fashion"],
-    ["Wireless headphones", 155000, "electronics"],
-    ["Smartphone", 390000, "electronics"],
-    ["House for rent", 1800000, "property"],
-    ["One-bedroom apartment for rent", 650000, "property", "apartment"],
-    ["Road bicycle", 540000, "vehicles", "bike2"],
-    ["Shoulder bag", 130000, "fashion", "bag"],
-    ["Bookshelf speaker", 210000, "electronics", "audio"],
-    ["Acoustic guitar", 420000, "media", "guitar"],
+    ["Automatic car, petrol", 32500000, "vehicles", "hatchback"],
+    ["Laptop with 256 GB SSD and charger", 1450000, "electronics", "notebook"],
+    ["Upholstered lounge sofa", 780000, "home-living", "sofa"],
+    ["Smartphone, 256 GB", 890000, "electronics", "handsets"],
+    ["Adult bicycle", 480000, "vehicles", "roadbike"],
+    ["Trainers, size 40", 165000, "fashion", "trainers"],
+    ["Over-ear headphones with Bluetooth", 155000, "electronics", "headset"],
+    ["Acoustic guitar, full size", 420000, "media", "guitars"],
+    ["Three-bedroom house for rent", 1800000, "property", "house3"],
+    ["Furnished flat for rent", 850000, "property", "apartment"],
+    ["Digital camera body", 950000, "electronics", "camera"],
+    ["Quilted shoulder bag with chain strap", 130000, "fashion", "bag"],
+    ["Compact Bluetooth speaker", 210000, "electronics", "speaker"],
+    ["Office chair", 185000, "home-living", "seat"],
     ["Family home for sale", 245000000, "property", "boxes"],
-    ["Digital camera", 950000, "electronics", "camera"],
-    ["Office chair", 185000, "home-living", "chair"],
+    ["Headphones with padded ear cups", 125000, "electronics", "headphones"],
+    ["Analogue wristwatch with leather strap", 85000, "fashion", "watch"],
   ] as const;
   return (
     <>
@@ -535,7 +536,7 @@ export function Demo({ signedIn }: { signedIn: boolean }) {
           </div>
           <Cards signedIn={signedIn} rows={examples.map(([title, price, demoCategory, photo], i) => ({
             id: "example-" + i, title, price, demoCategory, demo: true,
-            images: [photo ? "/catalog/" + photo + ".webp" : "/sample-" + i + ".webp"],
+            images: ["/catalog/" + photo + ".webp"],
             town: ["Kampala", "Entebbe", "Jinja", "Wakiso", "Mukono"][i % 5],
             sponsored: i === 0 || i === 6,
             published: new Date(Date.now() - (i + 1) * 3600000),

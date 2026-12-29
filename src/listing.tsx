@@ -1,3 +1,4 @@
+import { demoImages } from "./demo-images";
 ﻿import { Bookmark, Camera, ChevronLeft, ChevronRight, Eye, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { reasons, type Row } from "./core";
 import { Avatar, Cards, ContactLinks, Form, Head, Select, Verified, date, demoDescription, demoSeller, listingAge, money, profile } from "./ui";
@@ -14,7 +15,7 @@ type Props = {
 };
 
 function Photos({r, saved, signedIn}: Props) {
-  const images = r.images.map((x:string) => r.demo ? x : "/media/" + x);
+  const images = demoImages(r).map((x:string) => r.demo ? x : "/media/" + x);
   const zoom = r.demo && images.length === 1;
   const slides = zoom ? [images[0],images[0],images[0]] : images;
   return <div className="photo-viewer" tabIndex={0} aria-label="Listing photos">
