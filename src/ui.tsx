@@ -563,29 +563,28 @@ export function Pager({ p, more }: { p: URLSearchParams; more: boolean }) {
   );
 }
 
-const art: Record<string, string[]> = {
-  property: ["house"],
-  "home-living": ["chair", "potted_plant"],
-  vehicles: ["automobile", "bicycle"],
-  fashion: ["t-shirt", "sunglasses"],
-  jobs: ["briefcase", "notebook"],
-  electronics: ["laptop", "mobile_phone"],
-  family: ["teddy_bear", "baby_bottle"],
-  pets: ["dog_face", "cat_face"],
-  leisure: ["camping", "soccer_ball"],
-  media: ["books", "clapper_board"],
-  tickets: ["admission_tickets", "performing_arts"],
-  services: ["toolbox", "wrench"],
-  swap: ["shopping_bags", "wrapped_gift"],
-  lessons: ["graduation_cap", "books"],
+const categoryPhotos: Record<string, string> = {
+  property: "home",
+  "home-living": "living",
+  vehicles: "suv",
+  fashion: "clothes",
+  jobs: "meeting",
+  electronics: "laptop2",
+  family: "toys",
+  pets: "dog",
+  leisure: "camp",
+  media: "books",
+  tickets: "concert",
+  services: "tools",
+  swap: "gift",
+  lessons: "study",
 };
 function Artwork({ slug }: { slug: string }) {
+  const photo = categoryPhotos[slug];
   const Icon = icons[slug] || LayoutGrid;
   return (
     <div className="dept-art" aria-hidden="true">
-      {art[slug]?.map((k) => (
-        <img key={k} src={"/departments/" + k + ".webp"} alt="" />
-      )) || <Icon size={65} />}
+      {photo ? <img src={"/catalog/" + photo + ".webp"} alt="" /> : <Icon size={65} />}
     </div>
   );
 }

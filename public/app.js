@@ -210,16 +210,14 @@ if (searchToggle) {
     for (const menu of menus) menu.hidden = menu.dataset.menu !== slug;
     for (const link of triggers)
       link.setAttribute("aria-expanded", String(link.dataset.dept === slug));
-    if (slug) {
-      showPicker(false);
-      const popup = find(".welcome");
-      if (popup) popup.hidden = true;
-    }
+    if (slug) showPicker(false);
   }
   for (const link of triggers) {
     if (link.pathname === location.pathname)
       link.setAttribute("aria-current", "page");
-    link.onmouseenter = () => showDepartment(link.dataset.dept);
+    link.onmouseenter = () => {
+      if (matchMedia('(min-width: 801px)').matches) showDepartment(link.dataset.dept);
+    };
     link.onkeydown = (e) => {
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -303,9 +301,7 @@ if (searchToggle) {
       } catch {}
     };
     find("button", welcome).onclick = closeWelcome;
-    document.addEventListener("pointerdown", (e) => {
-      if (!welcome.contains(e.target)) closeWelcome();
-    });
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeWelcome();
     });
