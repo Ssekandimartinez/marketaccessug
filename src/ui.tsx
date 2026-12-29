@@ -276,16 +276,16 @@ export function Hero({
               <option value="town">Town</option>
             </select>
           </label>
-          <button type="submit">Find</button>
+          <button type="submit">Search</button>
         </form>
         <a className="quick" href="/post">
           <Tag size={22} />
-          Advertise
+          Sell
         </a>
         <details className="mine">
           <summary className="quick">
             <UserRound size={22} />
-            Mine
+            Account
           </summary>
           <div>
             <a href="/dashboard">Dashboard</a>
@@ -527,7 +527,7 @@ export function Demo({ signedIn }: { signedIn: boolean }) {
   ] as const;
   return (
     <>
-      {["Gallery", "Just arrived"].map((title, j) => (
+      {["In the spotlight", "Just arrived"].map((title, j) => (
         <section key={title} className={j ? "" : "showcase"}>
           <div className="row spread">
             <h2>{title}</h2>

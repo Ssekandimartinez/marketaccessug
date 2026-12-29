@@ -2,7 +2,7 @@ import { inbox } from "./inbox";
 import { ListingDetail } from "./listing";
 import { Footer, directory } from "./footer";
 import { sql } from "drizzle-orm";
-import { Menu, UserRound, Heart, X, CircleCheck, Search } from "lucide-react";
+import { Menu, UserRound, Heart, X, ArrowUpRight, Search, Plus, MapPin } from "lucide-react";
 import {
   type State,
   type Row,
@@ -96,6 +96,7 @@ export function Layout({
         />
         <link rel="icon" href="/brand/favicon.ico" />
         <link rel="stylesheet" href="/style.css" />
+        {!path.startsWith("/admin") && <link rel="stylesheet" href="/market.css" />}
         {path.startsWith("/admin") && <link rel="stylesheet" href="/console.css" />}
         <script src="/app.js" defer />
         <script src="/assistant.js" defer />
@@ -140,28 +141,7 @@ export function Layout({
             >
               <Search />
             </button>
-            {path === "/" && !user && (
-              <div className="welcome" hidden>
-                <button type="button" aria-label="Close">
-                  <X size={22} />
-                </button>
-                <h2>Hello!</h2>
-                <p>
-                  Welcome to Market Access UG. Log in or create a new account.
-                </p>
-                {[
-                  "Save your favourite ads",
-                  "Post your own ads",
-                  "Manage your listings",
-                ].map((t) => (
-                  <div key={t}>
-                    <CircleCheck size={21} />
-                    {t}
-                  </div>
-                ))}
-                <div className="welcome-actions">{auth}</div>
-              </div>
-            )}
+            <a className="sell-now" href="/post"><Plus size={17}/>Post ad</a>
           </div>
         </header>
         <Hero cats={cats} signedIn={!!user} params={url.searchParams} />
@@ -230,23 +210,23 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       body: (
         <>
           <main>
-            <h1 className="sr">Market Access Uganda classifieds</h1>
-            <a className="home-ad" href="/post">
+            { !user && <div className="welcome" hidden>
+              <a href="/register">Create a free account</a> to save listings and message sellers.
+              <button type="button" aria-label="Dismiss"><X size={16}/></button>
+            </div>}
+            <section className="home-ad">
+              <img src="/catalog/car5.webp" fetchPriority="high" alt="" />
               <div>
-                <b>Market Access UG</b>
-                <span>
-                  Turn your extras
-                  <br />
-                  into cash.
-                </span>
-                <em>Post an ad</em>
+                <b><MapPin size={16}/> Uganda</b>
+                <h1>Find it here.<br/>Make it yours.</h1>
+                <a href="/listings">Explore listings <ArrowUpRight size={19}/></a>
               </div>
-              <img src="/catalog/shopping.webp" alt="" />
-            </a>
+              <a className="photo-link" href="/discover/vehicles">Browse vehicles <ArrowUpRight size={16}/></a>
+            </section>
             {featured.length > 0 && (
               <section className="showcase">
                 <Head href="/post" label="Place your ad here">
-                  Gallery
+                  In the spotlight
                 </Head>
                 <Cards signedIn={!!user} rows={featured} />
               </section>
@@ -463,7 +443,8 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     return {
       title: r.name,
       body: (
-        <main>
+        <main className="seller-page">
+          <section className="panel seller-profile">
           <Avatar r={r} />
           <h1>{r.name}</h1>
           <Verified r={r} />
@@ -472,6 +453,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
           </p>
           <p>{r.bio}</p>
           {r.phone && <a href={"tel:+" + r.phone}>+{r.phone}</a>}
+          </section>
           <Head>Active listings</Head>
           <Cards
             signedIn={!!user}

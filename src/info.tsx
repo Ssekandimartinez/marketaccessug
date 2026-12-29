@@ -63,7 +63,8 @@ export function info({ url }: State): Result {
     body: (
       <main className="narrow">
         <section className="panel">
-          <h1>{title}</h1>
+          <h1>{page === "login" ? "Welcome back" : page === "register" ? "Create your account" : title}</h1>
+          {page === "login" && <p>Log in to manage your ads, messages and saved listings.</p>}
           {page === "register" && (
             <Form a="register">
               <input type="hidden" name="next" value={p.get("next") || ""} />
