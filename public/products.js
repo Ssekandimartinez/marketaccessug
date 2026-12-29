@@ -34,6 +34,7 @@
   };
   function show([title, keys]) {
     get("dialog h2").textContent = title;
+    get(".product-listing").href = "/sample/" + keys[0] + "-ab00-4000-8000-000000000001";
     const thumbs = get(".product-thumbs");
     photo.alt = title;
     function select(key) {

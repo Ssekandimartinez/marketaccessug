@@ -55,6 +55,12 @@ try {
   assert.match(await request("/admin"), /Demo listings/);
   assert.match(await request("/admin/listings"), /Demo listings/);
   assert.match(await request("/admin/demos?q=" + id), /Hide demo/);
+  await request("/demo-seller/"+(parseInt(id,16)%132));
+  await request("/api/demo-message",{id,message:"Reply first",reply:"on"},404);
+  await request("/api/demo-message",{id,message:"Is it available?"});
+  assert.match(await request("/inbox"), /Is it available/);
+  await request("/api/demo-message",{id,message:"Yes, it is.",reply:"on"});
+  assert.match(await request("/inbox/"+id), /Yes, it is/);
   await request("/api/demo-favorite", { id });
   assert.match(await request("/dashboard/favorites"), /Saved demo listings/);
   await request("/api/demo-visibility", { id, hide: "on" });

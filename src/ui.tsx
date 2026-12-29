@@ -277,16 +277,16 @@ export function Hero({
               <option value="town">Town</option>
             </select>
           </label>
-          <button type="submit">Search</button>
+          <button type="submit">Find</button>
         </form>
         <a className="quick" href="/post">
           <Tag size={22} />
-          Sell
+          Advertise
         </a>
         <details className="mine">
           <summary className="quick">
             <UserRound size={22} />
-            Account
+            Mine
           </summary>
           <div>
             <a href="/dashboard">Dashboard</a>
@@ -350,7 +350,7 @@ export function demoSeller(r: Row) {
   const seed = parseInt(r.id.slice(0, 8), 16);
   const first = ["Aisha","Brian","Grace","Denis","Joan","Isaac","Sarah","Moses","Ruth","Emmanuel","Esther","Peter"][seed % 12];
   const last = ["Kato","Nabirye","Okello","Mugisha","Nsubuga","Achieng","Ssemanda","Akello","Namuli","Opio","Kizza"][Math.floor(seed / 12) % 11];
-  const digits = String(100000 + seed % 900000);
+  const digits = String(100000 + (seed % 132) * 6031);
   return { first, last, phone: "+256 7XX " + digits.slice(0,3) + " " + digits.slice(3), seed };
 }
 
@@ -399,18 +399,14 @@ export function DemoContact({r}: {r: Row}) {
     <aside className="demo-contact">
       <section>
         <b className={"portrait tone-" + seed % 4}>{first[0]}{last[0]}</b>
-        <div>{first} {last}<small>{r.kind === "Business" ? "Business" : "Private"} · Demo</small></div>
+        <div><a href={"/demo-seller/"+seed%132}>{first} {last}</a><small>{seed % 3 === 0 ? "Business" : "Private"} · Demo</small></div>
       </section>
       <details>
         <summary><Phone size={15}/> <span>Show number</span><span>Hide number</span></summary>
         <output>{phone}</output>
         <small>Fictional number · Demo only</small>
       </details>
-      <details className="sample-chat">
-        <summary><MessageCircle size={16}/> WhatsApp</summary>
-        <p>Hi {first}, is your listing for {r.title} still available?</p>
-        <small>Message preview only. This demo seller cannot receive messages.</small>
-      </details>
+      <a href={"/inbox/"+r.id}><MessageCircle size={16}/> Message seller</a>
     </aside>
   );
 }

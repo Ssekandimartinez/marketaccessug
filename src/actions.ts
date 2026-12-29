@@ -169,6 +169,17 @@ export async function action(s: State, a: string) {
   }
   const u = loginRequired(s),
     owner = u.id;
+  if (a === "demo-message" && c.env.CATALOG) {
+    check(uuid(id));
+    const [pair] = await q(sql`select buyer,account from demo_access where seller=demo_owner(${id}::uuid) and (account=${owner} or buyer=${owner})`);
+    const buyer=pair?.buyer || owner;
+    const reply = pair ? pair.account===owner : on("reply");
+    const [sent] = await q(sql`insert into demo_messages(buyer,ad,seller,reply,body)
+      select ${buyer},id,demo_owner(id),${reply},${field("message",2000)} from preview_listings
+      where demo and id=${id} and (not ${reply} or exists(select 1 from demo_messages where buyer=${buyer} and ad=${id})) returning id`);
+    check(sent,"Demo unavailable.",404);
+    return "/inbox/"+id+(reply?"?seller=1":"");
+  }
   if (a === "send-message" || a === "read-messages") {
     const buyer = field("buyer");
     check(uuid(id) && uuid(buyer));

@@ -114,6 +114,10 @@ i=0 and sub in ('Cars','Smartphones','Rental apartments','Bicycles & accessories
 now()-((i*300+(n*61)%293)*interval '10 seconds') published,
 'Sample seller'::text name,case when variant%3=0 then 'Business' else 'Individual' end kind,'None'::text verification,true demo
 from inventory`;
+async function sellerSchema(){
+  const migrations = await Promise.all(["006","007"].map(async n=>(await readFile("db/"+n+".sql","utf8")).split("grant select")[0]));
+  return migrations.join("\n");
+}
 export async function seedCatalog(pg: PGlite) {
   const cats = (
     await pg.query<{ slug: string; subs: string[] }>(
@@ -126,16 +130,19 @@ export async function seedCatalog(pg: PGlite) {
   if (
     (await pg.query("select 1 from catalog_version where key=$1", [key])).rows
       .length
-  )
+  ) {
+    await pg.exec(await sellerSchema());
     return;
+  }
   await pg.transaction(async (tx) => {
     await tx.exec(
-      "drop view if exists preview_listings; drop table if exists demo_favorites; drop table if exists preview_samples; delete from catalog_version",
+      "drop view if exists preview_listings; drop table if exists demo_messages; drop table if exists demo_favorites; drop table if exists preview_samples; delete from catalog_version",
     );
     await tx.query(sampleSQL, [JSON.stringify(seeds), areas]);
     await tx.exec(
       (await readFile("db/005.sql", "utf8")).split("grant select")[0],
     );
+    await tx.exec(await sellerSchema());
     const totals = await tx.query<{ n: number; featured: number }>(
       "select count(*)::int n,count(*) filter(where sponsored)::int featured from preview_samples",
     );

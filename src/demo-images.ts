@@ -18,7 +18,7 @@ const subjects: Record<string, string[]> = {
 };
 
 export function demoImages(row: Row): string[] {
-  if (!row.demo || row.images.length !== 1 || row.demoCategory) return row.images;
+  if (!row.demo || row.images[0]?.startsWith("https://") || row.images.length !== 1 || row.demoCategory) return row.images;
   const choices = row.sub === "Office" && row.category === "home-living"
     ? ["seat"]
     : row.title.startsWith("Acoustic guitar") ? ["guitars", "guitar"]

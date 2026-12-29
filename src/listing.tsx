@@ -1,11 +1,38 @@
 import { demoImages } from "./demo-images";
-﻿import { Bookmark, Camera, ChevronLeft, ChevronRight, Eye, MapPin, Phone, ShieldCheck } from "lucide-react";
+import {
+  Heart,
+  CalendarDays,
+  MessageSquareText,
+  Share,
+  TriangleAlert,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  MapPin,
+  Phone,
+  ShieldCheck,
+} from "lucide-react";
 import { reasons, type Row } from "./core";
-import { Avatar, Cards, ContactLinks, Form, Head, Select, Verified, date, demoDescription, demoSeller, listingAge, money, profile } from "./ui";
+import {
+  Avatar,
+  Cards,
+  ContactLinks,
+  Form,
+  Head,
+  Select,
+  Verified,
+  date,
+  demoDescription,
+  demoSeller,
+  money,
+  profile,
+} from "./ui";
 
 type Props = {
   r: Row;
   related: Row[];
+  others?: Row[];
   signedIn: boolean;
   url: URL;
   category: string;
@@ -14,63 +41,125 @@ type Props = {
   reported?: boolean;
 };
 
-function Photos({r, saved, signedIn}: Props) {
-  const images = demoImages(r).map((x:string) => r.demo ? x : "/media/" + x);
-  const zoom = r.demo && images.length === 1;
-  const slides = zoom ? [images[0],images[0],images[0]] : images;
-  return <div className="photo-viewer" tabIndex={0} aria-label="Listing photos">
-    <div className="photo-stage">
-      <a className="photo-full" href={images[0]} target="_blank" rel="noopener">
-        <img itemProp="image" src={images[0]} alt={r.title} />
-      </a>
-      {(r.sponsored || r.demo) && <b className="photo-tag">{r.sponsored ? "Spotlight" : "Demo"}</b>}
-      <div className="photo-save">
-        {r.demo && signedIn ? <Form a="demo-favorite" id={r.id}><button name="remove" value={saved?"on":"off"} aria-pressed={!!saved} aria-label={saved?"Remove demo favorite":"Save demo listing"}><Bookmark/></button></Form>
-        : r.demo ? <button className="demo-heart" data-demo={r.id} aria-label="Save demo listing"><Bookmark/></button>
-        : signedIn ? <Form a="favorite" id={r.id}><button name="remove" value={saved?"on":"off"} aria-label={saved?"Remove favorite":"Save favorite"} aria-pressed={saved}><Bookmark/></button></Form>
-        : <a href="/login" aria-label="Log in to save"><Bookmark/></a>}
+function Photos({ r }: Props) {
+  const images = demoImages(r).map((x: string) => (r.demo ? x : "/media/" + x));
+  const zoom = r.demo && images.length === 1 && !images[0].startsWith("https://");
+  if (r.demo) images[0] = images[0].replace("/images/small/", "/images/original/");
+  const slides = zoom ? [images[0], images[0], images[0]] : images;
+  return (
+    <div className="photo-viewer" tabIndex={0} aria-label="Listing photos">
+      <div className="photo-stage">
+        <a
+          className="photo-full"
+          href={images[0]}
+          target="_blank"
+          rel="noopener"
+        >
+          <img itemProp="image" src={images[0]} alt={r.title} />
+        </a>
+        {(r.sponsored || r.demo) && (
+          <b className="photo-tag">{r.sponsored ? "Spotlight" : "Demo"}</b>
+        )}
+
+        {slides.length > 1 && (
+          <>
+            <button data-step="-1" aria-label="Previous photo">
+              <ChevronLeft />
+            </button>
+            <button data-step="1" aria-label="Next photo">
+              <ChevronRight />
+            </button>
+          </>
+        )}
+        <output aria-live="polite">
+          <Camera size={16} />
+          <span>1 / {images.length}</span>
+        </output>
       </div>
-      {slides.length>1 && <>
-        <button data-step="-1" aria-label="Previous photo"><ChevronLeft/></button>
-        <button data-step="1" aria-label="Next photo"><ChevronRight/></button>
-      </>}
-      <output aria-live="polite"><Camera size={16}/><span>1 / {images.length}</span></output>
+      {slides.length > 1 && (
+        <div className="photo-strip">
+          {slides.map((src: string, i: number) => (
+            <button
+              key={i}
+              aria-pressed={i === 0}
+              data-crop={zoom ? i : 0}
+              aria-label={zoom && i ? "Close-up " + i : "Photo " + (i + 1)}
+            >
+              <img src={src} alt="" />
+              {zoom && i > 0 && <small>Close-up</small>}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
-    {slides.length>1 && <div className="photo-strip">
-      {slides.map((src:string,i:number)=><button key={i} aria-pressed={i===0} data-crop={zoom?i:0} aria-label={zoom && i ? "Close-up "+i : "Photo "+(i+1)}>
-        <img src={src} alt="" />{zoom && i>0 && <small>Close-up</small>}
-      </button>)}
-    </div>}
-  </div>
+  );
 }
 
-function Contact({r}: {r:Row}) {
-  return <details className="reveal-phone">
-    <summary><Phone size={17}/>Show contact</summary>
-    {r.demo ? <p>{demoSeller(r).phone} · Demo only</p> :
-      <a data-click="Telephone" href={"tel:+"+r.phone}>Call +{r.phone}</a>}
-  </details>
+function Contact({ r }: { r: Row }) {
+  return (
+    <details className="reveal-phone">
+      <summary>
+        <Phone size={17} />
+        Call
+      </summary>
+      {r.demo ? (
+        <p>{demoSeller(r).phone} · Demo only</p>
+      ) : (
+        <a data-click="Telephone" href={"tel:+" + r.phone}>
+          Call +{r.phone}
+        </a>
+      )}
+    </details>
+  );
 }
 
-function Message({r, action}: {r:Row; action:string}) {
+function Message({ r, action }: { r: Row; action: string }) {
   const number = r.specs?._contact?.whatsapp ?? r.phone;
-  const text = action === "Make an offer" ? "I'd like to make an offer on " + r.title + ". My offer is UGX " :
-    action === "Request a call back" ? "Could you call me back about " + r.title + "?" : "Is " + r.title + " still available?";
+  const text =
+    action === "Make an offer"
+      ? "I'd like to make an offer on " + r.title + ". My offer is UGX "
+      : action === "Request a call back"
+        ? "Could you call me back about " + r.title + "?"
+        : "Is " + r.title + " still available?";
   const message = "Hi, I saw your ad on Market Access UG. " + text;
-  if(r.demo) return <details className="demo-action"><summary>{action}</summary>
-    <p>{message}{action === "Make an offer" && "…"}</p><small>WhatsApp preview · Demo seller only</small></details>;
-  if(!number) return null;
-  return <a className="detail-link" data-click="WhatsApp" target="_blank" rel="noopener noreferrer" href={"https://wa.me/"+number+"?text="+encodeURIComponent(message)}>{action}</a>
+  if (r.demo && action !== "Start WhatsApp chat") return <a className="detail-link" href={"/inbox/"+r.id+(action==="Make an offer"?"?offer=1":"?callback=1")}>{action}</a>;
+  if (r.demo)
+    return (
+      <details className="demo-action">
+        <summary>{action}</summary>
+        <p>
+          {message}
+          {action === "Make an offer" && "…"}
+        </p>
+        <small>WhatsApp preview · Demo seller only</small>
+      </details>
+    );
+  if (!number) return null;
+  return (
+    <a
+      className="detail-link"
+      data-click="WhatsApp"
+      target="_blank"
+      rel="noopener noreferrer"
+      href={"https://wa.me/" + number + "?text=" + encodeURIComponent(message)}
+    >
+      {action}
+    </a>
+  );
 }
 
-function Facts({r}:{r:Row}) {
-  const facts:Record<string,unknown> = {Category:r.sub, Condition:r.condition, ...r.specs};
-  if(r.demo) {
+function Facts({ r }: { r: Row }) {
+  const facts: Record<string, unknown> = {
+    Category: r.sub,
+    Condition: r.condition,
+    ...r.specs,
+  };
+  if (r.demo) {
     const storage = r.title.match(/\b\d+GB\b(?! RAM)/);
     const ram = r.title.match(/\b(\d+GB) RAM/);
-    if(storage) facts.Storage = storage[0];
-    if(ram) facts.RAM = ram[1];
-    if(r.sub==="Cars") {
+    if (storage) facts.Storage = storage[0];
+    if (ram) facts.RAM = ram[1];
+    if (r.sub === "Cars") {
       facts.Year = r.title.match(/\b20\d\d\b/)?.[0];
       facts.Transmission = r.title.match(/manual|automatic/i)?.[0];
     }
@@ -79,72 +168,260 @@ function Facts({r}:{r:Row}) {
     facts.Town = r.town;
     facts.Pricing = r.pricing;
   }
-  const entries = Object.entries(facts).filter(([k,v])=>k!=="_contact" && v && v!=="Not applicable");
-  const grid = (rows:typeof entries)=><dl>{rows.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>;
-  return <div className="ad-facts">{grid(entries.slice(0,6))}
-    {entries.length>6 && <details><summary>More specifications</summary>{grid(entries.slice(6))}</details>}
-  </div>
+  const entries = Object.entries(facts).filter(
+    ([k, v]) => k !== "_contact" && v && v !== "Not applicable",
+  );
+  const grid = (rows: typeof entries) => (
+    <dl>
+      {rows.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{String(v)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+  return <div className="ad-panel ad-facts">{grid(entries)}</div>;
 }
 
-export function ListingDetail(props:Props) {
-  const {r,related,signedIn,category,url,reported}=props;
+function Watch({ r, saved, signedIn }: Props) {
+  const label = (
+    <>
+      <Heart size={18} />
+      <span className="unsaved">Add to watchlist</span>
+      <span className="saved">Remove from watchlist</span>
+    </>
+  );
+  if (!signedIn)
+    return r.demo ? (
+      <button
+        type="button"
+        className="demo-heart"
+        data-demo={r.id}
+        aria-pressed="false"
+      >
+        {label}
+      </button>
+    ) : (
+      <a
+        className="watch"
+        href={"/login?next=" + encodeURIComponent("/listing/" + r.id)}
+      >
+        {label}
+      </a>
+    );
+  return (
+    <Form a={r.demo ? "demo-favorite" : "favorite"} id={r.id}>
+      <button name="remove" value={saved ? "on" : "off"} aria-pressed={!!saved}>
+        {label}
+      </button>
+    </Form>
+  );
+}
+
+export function ListingDetail(props: Props) {
+  const { r, related, signedIn, category, url, reported } = props;
   const seller = r.demo ? demoSeller(r) : null;
-  const title = r.demo ? r.title.split(" - "+r.town)[0] : r.title;
-  const link = encodeURIComponent(url.origin+url.pathname);
-  const query = new URLSearchParams({category:r.category,sub:r.sub}).toString();
-  return <main className="ad-page" data-view={r.demo?undefined:r.id} itemScope itemType="https://schema.org/Product">
-    <div className="ad-path"><a href="/">Home</a> / <a href={"/discover/"+r.category}>{category}</a> / <a href={"/listings?"+query}>{r.sub}</a></div>
-    <div className="ad-layout">
-      <Photos {...props}/>
-      <div className="ad-panel ad-copy">
-        <h1 itemProp="name">{title}</h1>
-        <div className="ad-meta"><MapPin size={16}/>{[...new Set([r.town,r.district])].join(", ")} · {listingAge(r.published)}
-          {r.demo ? " · Demo listing" : <span><Eye size={15}/> {r.views} views</span>}</div>
-        <Facts r={r}/>
-        <p className="pre" itemProp="description">{r.demo ? demoDescription(r)+"\n\n"+r.description : r.description}</p>
-        <div className="ad-actions"><Contact r={r}/><Message r={r} action="Make an offer"/></div>
-        <div className="ad-share">Share
-          <a href={"https://www.facebook.com/sharer/sharer.php?u="+link}>Facebook</a>
-          <a href={"mailto:?subject="+encodeURIComponent(title)+"&body="+link}>Email</a>
-          <a href={"https://wa.me/?text="+link}>WhatsApp</a>
-        </div>
+  const title = r.demo ? r.title.split(" - " + r.town)[0] : r.title;
+  const link = encodeURIComponent(url.origin + url.pathname);
+  const query = new URLSearchParams({
+    category: r.category,
+    sub: r.sub,
+  }).toString();
+  return (
+    <main
+      className="ad-page"
+      data-view={r.demo ? undefined : r.id}
+      itemScope
+      itemType="https://schema.org/Product"
+    >
+      <div className="ad-path">
+        <a href="/">Classified ads</a> &rsaquo;{" "}
+        <a href={"/discover/" + r.category}>{category}</a> &rsaquo;{" "}
+        <a href={"/listings?" + query}>{r.sub}</a>
       </div>
-      <div className="ad-side">
-        <div className="ad-panel ad-cost"><strong>{money(r.price)}</strong><span>{r.pricing}</span>
-          <Message r={r} action="Request a call back"/>
-        </div>
-        <div className="ad-panel ad-seller">
-          <div className="seller-id">
-            {seller ? <i>{seller.first[0]}{seller.last[0]}</i> : <Avatar r={r}/>}
-            <div><b>{seller ? seller.first+" "+seller.last : r.visible ? <a href={profile(r)}>{r.name}</a> : r.name}</b>
-              <Verified r={r}/><small>{r.kind} · {seller ? "Demo seller" : "Member since "+date(r.joined)}</small></div>
+      <div className="ad-layout">
+        <div className="ad-main">
+          <Photos {...props} />
+          {r.demo && r.images[0].startsWith("https://") && <small>Product photos and shortened titles from <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html">Amazon Berkeley Objects</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</small>}
+          <div className="ad-panel ad-copy">
+            <h1 itemProp="name">{title}</h1>
+            <strong>
+              {money(r.price)} {r.pricing && <span>({r.pricing})</span>}
+            </strong>
+            <div className="ad-meta">
+              <MapPin size={16} />
+              {[...new Set([r.town, r.district].filter(Boolean))].join(", ")}
+            </div>
+            <div className="ad-meta">
+              <CalendarDays size={16} />
+              {date(r.published)}
+              {r.demo ? (
+                " · Demo listing"
+              ) : (
+                <>
+                  <Eye size={16} />
+                  {r.views} views
+                </>
+              )}
+            </div>
           </div>
-          {seller && <details className="sample-inbox">
-            <summary>Message seller</summary>
-            <p>Demo only. Try writing a message here. It stays on this page and is never sent.</p>
-            <div className="thread" role="log" aria-label="Message preview" hidden />
-            <textarea aria-label="Demo message" maxLength={2000} placeholder="Write a message…" />
-            <button type="button">Preview message</button>
-          </details>}
-          {!seller && <a className="detail-link platform-chat" href={props.own ? "/inbox" : "/inbox/"+r.id}>{props.own ? "Open inbox" : "Message seller"}</a>}
-          <Contact r={r}/>
-          {seller ? <Message r={r} action="Start WhatsApp chat"/> : <ContactLinks r={r}/>}
-          {seller && <small>Illustrative photo and fictional seller. Messages are previews only.</small>}
+          <Facts r={r} />
+          <section className="ad-panel description">
+            <h2>Description</h2>
+            <p className="pre" itemProp="description">
+              {r.demo
+                ? demoDescription(r) + "\n\n" + r.description
+                : r.description}
+            </p>
+          </section>
+          <section className="ad-panel write">
+            <h2>Write a message</h2>
+            <a
+              className="send"
+              href={
+                props.own ? "/inbox" : "/inbox/" + r.id
+              }
+            >
+              <MessageSquareText size={17} />
+              {props.own ? "Open inbox" : "Send message"}
+            </a>
+            <Message r={r} action="Make an offer" />
+            <Message r={r} action="Request a call back" />
+          </section>
+        </div>
+        <div className="ad-side">
+          <div className="ad-tools">
+            {(
+              <a
+                className="detail-link platform-chat"
+                href={props.own ? "/inbox" : "/inbox/" + r.id}
+              >
+                <MessageSquareText size={17} />
+                {props.own ? "Open inbox" : "Write a message"}
+              </a>
+            )}
+            <Watch {...props} />
+            <details className="share-box">
+              <summary>
+                <Share size={18} />
+                Share this ad
+              </summary>
+              <div className="ad-share">
+                <a
+                  href={"https://www.facebook.com/sharer/sharer.php?u=" + link}
+                >
+                  Facebook
+                </a>
+                <a
+                  href={
+                    "mailto:?subject=" +
+                    encodeURIComponent(title) +
+                    "&body=" +
+                    link
+                  }
+                >
+                  Email
+                </a>
+                <a href={"https://wa.me/?text=" + link}>WhatsApp</a>
+              </div>
+            </details>
+          </div>
+          <div className="ad-panel ad-seller">
+            <div className="seller-id">
+              {seller ? (
+                <i>
+                  {seller.first[0]}
+                  {seller.last[0]}
+                </i>
+              ) : (
+                <Avatar r={r} />
+              )}
+              <div>
+                <b>
+                  {seller ? (
+                    <a href={"/demo-seller/"+seller.seed%132}>{seller.first} {seller.last}</a>
+                  ) : r.visible ? (
+                    <a href={profile(r)}>{r.name}</a>
+                  ) : (
+                    r.name
+                  )}
+                </b>
+                <Verified r={r} />
+                <small>
+                  {r.kind} ·{" "}
+                  {seller ? "Demo seller" : "Member since " + date(r.joined)}
+                </small>
+              </div>
+            </div>
+            {(seller || r.phone) && <Contact r={r} />}
+            {seller ? (
+              <Message r={r} action="Start WhatsApp chat" />
+            ) : (
+              <ContactLinks r={r} />
+            )}
+            {r.visible && !seller && (
+              <a className="seller-all" href={profile(r)}>
+                View all ads from this seller <ChevronRight size={16} />
+              </a>
+            )}
+            {seller && (
+              <small>
+                Private demo. You can switch roles to reply as the seller.
+              </small>
+            )}
+          </div>
+          <div className="ad-panel ad-number">
+            Ad ID <span>{r.id}</span>
+          </div>
+          <div className="ad-extra">
+            {!seller && (
+              <div className="ad-panel">
+                {reported ? (
+                  "Report received."
+                ) : (
+                  <details>
+                    <summary>
+                      <TriangleAlert size={17} /> Report this ad
+                    </summary>
+                    <Form a="report" id={r.id}>
+                      <Select k="kind" label="Reason" items={reasons} />
+                      <button>Submit report</button>
+                    </Form>
+                  </details>
+                )}
+              </div>
+            )}
+            <div className="ad-panel tips">
+              <h2>
+                <ShieldCheck />
+                Safety tips
+              </h2>
+              <ul>
+                <li>Meet in a busy public place.</li>
+                <li>Inspect the item before paying.</li>
+                <li>Avoid advance payments and deposits.</li>
+              </ul>
+              <a href="/safety">Read all safety tips</a>
+            </div>
+            <div className="ad-panel">
+              <a className="detail-link" href={"/post?" + query}>
+                Post an ad like this
+              </a>
+            </div>
+          </div>
         </div>
       </div>
-      <div className="ad-extra">
-        {!seller && <div className="ad-panel">{reported ? "Report received." :
-          <details><summary>Report listing</summary><Form a="report" id={r.id}>
-            <Select k="kind" label="Reason" items={reasons}/><button>Submit report</button>
-          </Form></details>}</div>}
-        <div className="ad-panel tips"><h2><ShieldCheck/>Safety tips</h2>
-          <ul><li>Meet in a busy public place.</li><li>Inspect the item before paying.</li><li>Avoid advance payments and deposits.</li></ul>
-          <a href="/safety">Read all safety tips</a>
-        </div>
-        <div className="ad-panel"><a className="detail-link" href={"/post?"+query}>Post an ad like this</a></div>
-      </div>
-    </div>
-    <Head href={"/listings?"+query}>Similar adverts</Head>
-    <Cards rows={related} signedIn={signedIn}/>
-  </main>
+      {props.others && props.others.length > 0 && (
+        <section className="seller-more">
+          <Head href={profile(r)} label="All ads from this seller">
+            Other ads from this seller
+          </Head>
+          <Cards rows={props.others} signedIn={signedIn} />
+        </section>
+      )}
+      <Head href={"/listings?" + query}>Similar adverts</Head>
+      <Cards rows={related} signedIn={signedIn} />
+    </main>
+  );
 }

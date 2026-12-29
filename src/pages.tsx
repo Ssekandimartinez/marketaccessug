@@ -1,8 +1,10 @@
+import {Storefront} from "./seller";
+import { demoProfile } from "./demo-sellers";
 import { inbox } from "./inbox";
 import { ListingDetail } from "./listing";
 import { Footer, directory } from "./footer";
 import { sql } from "drizzle-orm";
-import { Menu, UserRound, Heart, X, ArrowUpRight, Search, Plus, MapPin } from "lucide-react";
+import { Menu, UserRound, Heart, X, CircleCheck, Search } from "lucide-react";
 import {
   type State,
   type Row,
@@ -26,8 +28,6 @@ import {
   Field,
   Tick,
   Pager,
-  Avatar,
-  Verified,
   date,
   profile,
 } from "./ui";
@@ -97,6 +97,7 @@ export function Layout({
         <link rel="icon" href="/brand/favicon.ico" />
         <link rel="stylesheet" href="/style.css" />
         {!path.startsWith("/admin") && <link rel="stylesheet" href="/market.css" />}
+        {/^\/(dashboard|seller|business|businesses|demo-seller)(\/|$)/.test(path) && <link rel="stylesheet" href="/seller.css" />}
         {path.startsWith("/admin") && <link rel="stylesheet" href="/console.css" />}
         <script src="/app.js" defer />
         <script src="/assistant.js" defer />
@@ -141,7 +142,28 @@ export function Layout({
             >
               <Search />
             </button>
-            <a className="sell-now" href="/post"><Plus size={17}/>Post ad</a>
+            {path === "/" && !user && (
+              <div className="welcome" hidden>
+                <button type="button" aria-label="Close">
+                  <X size={22} />
+                </button>
+                <h2>Hello!</h2>
+                <p>
+                  Welcome to Market Access UG. Log in or create a new account.
+                </p>
+                {[
+                  "Save your favourite ads",
+                  "Post your own ads",
+                  "Manage your listings",
+                ].map((t) => (
+                  <div key={t}>
+                    <CircleCheck size={21} />
+                    {t}
+                  </div>
+                ))}
+                <div className="welcome-actions">{auth}</div>
+              </div>
+            )}
           </div>
         </header>
         <Hero cats={cats} signedIn={!!user} params={url.searchParams} />
@@ -172,6 +194,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
   if (route === "inbox") return inbox(s, id, sub);
   const catalog = !!s.c.env.CATALOG;
   const source = catalog ? sql`preview_listings` : sql`live`;
+  if (route === "demo-seller" && catalog) return demoProfile(s,id);
   if (route === "demo-products") {
     const [settings] = await q(sql`select demo from settings where id=1`);
     check(settings?.demo, "Demo catalog unavailable.", 404);
@@ -200,6 +223,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
           <img alt="" />
           <div className="product-thumbs" />
           <a target="_blank" rel="noopener noreferrer">Open original photo</a>
+          <p><a className="product-listing" href="/listings">View listing and message seller</a></p>
         </dialog>
       </main>,
     };
@@ -209,6 +233,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       sql`select * from preview_listings where demo and id=${id}`,
     );
     check(r, "Sample unavailable.", 404);
+    r.kind = parseInt(r.id,16)%3===0 ? "Business" : "Individual";
     const saved = !!user && (await q(sql`select 1 from demo_favorites where owner=${user.id} and ad=${id}`)).length > 0;
     const related = await q(
       sql`select * from preview_listings where lower(category)=lower(${r.category}) and id<>${id} order by published desc,id limit 4`,
@@ -242,19 +267,19 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       body: (
         <>
           <main>
-            { !user && <div className="welcome" hidden>
-              <a href="/register">Create a free account</a> to save listings and message sellers.
-              <button type="button" aria-label="Dismiss"><X size={16}/></button>
-            </div>}
-            <section className="home-ad">
-              <img src="/catalog/car5.webp" fetchPriority="high" alt="" />
+            <h1 className="sr">Market Access Uganda classifieds</h1>
+            <a className="home-ad" href="/post">
               <div>
-                <b><MapPin size={16}/> Uganda</b>
-                <h1>Find it here.<br/>Make it yours.</h1>
-                <a href="/listings">Explore listings <ArrowUpRight size={19}/></a>
+                <b>Market Access UG</b>
+                <span>
+                  Turn your extras
+                  <br />
+                  into cash.
+                </span>
+                <em>Post an ad</em>
               </div>
-              <a className="photo-link" href="/discover/vehicles">Browse vehicles <ArrowUpRight size={16}/></a>
-            </section>
+              <img src="/catalog/shopping.webp" alt="" />
+            </a>
             {featured.length > 0 && (
               <section className="showcase">
                 <Head href="/post" label="Place your ad here">
@@ -460,7 +485,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     return {
       title: "Businesses and sellers",
       body: (
-        <main>
+        <main className="seller-directory">
           <h1>Businesses and sellers</h1>
           <Sellers rows={rows.slice(0, 12)} />
           <Pager p={p} more={rows.length > 12} />
@@ -473,25 +498,17 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       sql`select id,name,avatar,location,verification,kind,created,bio,phone from users where id=${id} and visible and not blocked`,
     );
     check(r && profile(r) === path, "Profile is private or unavailable.", 404);
+    const listings = await search(q,new URLSearchParams({page:p.get("page")||"1"}),sql`owner=${id}`);
     return {
       title: r.name,
       body: (
         <main className="seller-page">
-          <section className="panel seller-profile">
-          <Avatar r={r} />
-          <h1>{r.name}</h1>
-          <Verified r={r} />
-          <p>
-            {r.location} · Member since {date(r.created)}
-          </p>
-          <p>{r.bio}</p>
-          {r.phone && <a href={"tel:+" + r.phone}>+{r.phone}</a>}
-          </section>
+          <Storefront r={r} own={user?.id===r.id}/>
           <Head>Active listings</Head>
           <Cards
             signedIn={!!user}
-            rows={await search(q, new URLSearchParams(), sql`owner=${id}`)}
-          />
+            rows={listings.slice(0,12)} empty="No active listings from this seller."/>
+          <Pager p={p} more={listings.length>12}/>
         </main>
       ),
     };
@@ -505,6 +522,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     const related = await q(
       sql`select * from live where category=${r.category} and id<>${id} order by published desc limit 4`,
     );
+    const others = r.visible ? await q(sql`select * from live where owner=${r.owner} and id<>${id} order by published desc limit 4`) : [];
     const [fav] = user
       ? await q(
           sql`select 1 from favorites where ad=${id} and owner=${user.id}`,
@@ -515,7 +533,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       description: r.description.slice(0, 150),
       image: "/media/" + r.images[0],
       body: (
-        <ListingDetail r={r} related={related} signedIn={!!user} url={url} category={cats.find(c=>c.slug===r.category)?.name || r.category} own={user?.id===r.owner} saved={!!fav} reported={p.has("sent")} />
+        <ListingDetail r={r} others={others} related={related} signedIn={!!user} url={url} category={cats.find(c=>c.slug===r.category)?.name || r.category} own={user?.id===r.owner} saved={!!fav} reported={p.has("sent")} />
       ),
     };
   }

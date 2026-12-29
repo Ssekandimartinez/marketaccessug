@@ -21,40 +21,8 @@ import {
 } from "./ui";
 import { Password } from "./info";
 import { Gallery, Specs } from "./pages";
-export function Shell({
-  links,
-  base = "",
-  tab,
-  children,
-}: {
-  links: Record<string, string>;
-  base?: string;
-  tab: string;
-  children: Child;
-}) {
-  return (
-    <main className="shell">
-      <aside className="panel">
-        {Object.entries(links).map(([k, label]) => (
-          <a
-            aria-current={tab === k ? "page" : undefined}
-            href={k === "inbox" ? "/inbox" : k === "post" ? "/post" : base + (k ? "/" + k : "")}
-            key={k}
-          >
-            {label}
-          </a>
-        ))}
-        <Form a="logout">
-          <button>Logout</button>
-        </Form>
-      </aside>
-      <div>
-        <h1>{links[tab]}</h1>
-        {children}
-      </div>
-    </main>
-  );
-}
+import { SellerShell, Performance } from "./seller";
+import { Eye, Phone, MessageCircle, Layers } from "lucide-react";
 export function Metrics({ r }: { r: Row }) {
   return (
     <div className="grid">
@@ -138,7 +106,13 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
       </fieldset>
       <fieldset>
         <legend>2. Describe your offer</legend>
-        <Field k="title" value={r?.title ?? url.searchParams.get("title")?.trim().slice(0, 110)} max={110} />
+        <Field
+          k="title"
+          value={
+            r?.title ?? url.searchParams.get("title")?.trim().slice(0, 110)
+          }
+          max={110}
+        />
         <Field k="description" type="area" max={4000} value={r?.description} />
       </fieldset>
       <fieldset>
@@ -188,14 +162,37 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
           type="tel"
           value={r?.phone || u.phone}
         />
-        <Tick k="noWhatsApp" label="Hide WhatsApp on this listing"
-          on={r?.specs?._contact?.whatsapp === false} />
-        <Field k="whatsapp" type="tel" optional
+        <Tick
+          k="noWhatsApp"
+          label="Hide WhatsApp on this listing"
+          on={r?.specs?._contact?.whatsapp === false}
+        />
+        <Field
+          k="whatsapp"
+          type="tel"
+          optional
           label="Different WhatsApp number (optional)"
-          value={r?.specs?._contact?.alternate || ""} />
-        <p>WhatsApp uses your public telephone unless you enter another Ugandan number. Social usernames are public. Enter usernames only, without links.</p>
-        <Field k="instagram" optional max={31} label="Instagram username (optional)" value={r?.specs?._contact?.instagram} />
-        <Field k="facebook" optional max={51} label="Facebook username (optional)" value={r?.specs?._contact?.facebook} />
+          value={r?.specs?._contact?.alternate || ""}
+        />
+        <p>
+          WhatsApp uses your public telephone unless you enter another Ugandan
+          number. Social usernames are public. Enter usernames only, without
+          links.
+        </p>
+        <Field
+          k="instagram"
+          optional
+          max={31}
+          label="Instagram username (optional)"
+          value={r?.specs?._contact?.instagram}
+        />
+        <Field
+          k="facebook"
+          optional
+          max={51}
+          label="Facebook username (optional)"
+          value={r?.specs?._contact?.facebook}
+        />
       </fieldset>
       <fieldset>
         <legend>8. Preview and submit</legend>
@@ -239,6 +236,12 @@ export async function dashboard(
   };
   check(Object.hasOwn(links, tab), "Page unavailable.", 404);
   const parts: Child[] = [];
+  if(s.c.env.CATALOG && (!tab || tab==="listings")){
+    const accounts=await q(sql`select a.seller,d.name,a.account from demo_access a join demo_sellers d on d.id=a.seller where (a.account=${u.id} or a.buyer=${u.id}) and (select demo from settings where id=1)`);
+    if(accounts.length) parts.push(<section key="demo-logins"><h2>Demo listings</h2>
+      {accounts.map(a=><p key={a.seller}><a href={"/demo-seller/"+a.seller}>{a.account===u.id?"My demo storefront":a.name+" - browse and message"}</a></p>)}
+      <a href="/inbox">Open demo conversations</a></section>);
+  }
   if (["", "listings", "analytics"].includes(tab)) {
     const rows = await q(
       sql`select a.*,count(*) filter(where e.kind='View') views,count(*) filter(where e.kind='WhatsApp') whatsapp,count(*) filter(where e.kind='Telephone') calls from inventory a left join events e on e.ad=a.id where owner=${u.id} group by a.id,a.owner,a.category,a.sub,a.title,a.description,a.price,a.pricing,a.condition,a.district,a.town,a.phone,a.specs,a.images,a.status,a.reason,a.sponsored,a.created,a.updated,a.published,a.expires,a.slot,a.state order by a.created desc`,
@@ -246,13 +249,13 @@ export async function dashboard(
     const sum = (k: string) => rows.reduce((n, r) => n + Number(r[k]), 0);
     if (tab !== "listings")
       parts.push(
-        <Metrics
-          r={{
-            Active: rows.filter((r) => r.state === "Active").length,
-            Pending: rows.filter((r) => r.state === "Pending").length,
-            Views: sum("views"),
-            "Contact clicks": sum("calls") + sum("whatsapp"),
-          }}
+        <Performance
+          values={[
+            rows.filter((r) => r.state === "Active").length,
+            rows.filter((r) => r.state === "Pending").length,
+            sum("views"),
+            sum("calls") + sum("whatsapp"),
+          ]}
         />,
       );
     if (tab === "analytics") {
@@ -270,37 +273,64 @@ export async function dashboard(
       rows.sort((a, b) => +b.views - +a.views);
     } else
       parts.push(
-        <Head href="/post" label="Post an Ad">
-          Recent listings
-        </Head>,
+        !tab ? (
+          <Head href="/dashboard/listings" label="View all">
+            Recent listings
+          </Head>
+        ) : (
+          <p>{rows.length} listings</p>
+        ),
       );
-    if (!rows.length) parts.push(<p>No ads yet.</p>);
+    if (!rows.length)
+      parts.push(
+        <div className="seller-empty">
+          <Layers size={32} />
+          <h3>No ads yet.</h3>
+          <p>Post your first ad to start tracking views and buyer interest.</p>
+          <a href="/post">Create a listing</a>
+        </div>,
+      );
     for (const r of rows.slice(0, tab ? undefined : 3)) {
       const actions = ["Removed"];
       if (r.state === "Active") actions.unshift("Paused", "Sold");
       if (["Paused", "Expired"].includes(r.state)) actions.unshift("Pending");
       parts.push(
-        <section className="panel">
-          <div className="row">
+        <section className="panel seller-ad">
+          <div className="seller-ad-top">
             {r.images.length > 0 && (
-              <img
-                className="thumb"
-                src={"/media/" + r.images[0]}
-                alt={r.title}
-              />
+              <img src={"/media/" + r.images[0]} alt="" />
             )}
-            <h3>{r.title}</h3>
-            <mark>{r.state}</mark>
-            {r.sponsored && <mark>Sponsored</mark>}
+            <div>
+              <div className="seller-state">
+                <mark data-state={r.state}>{r.state}</mark>
+                {r.sponsored && <mark>Sponsored</mark>}
+              </div>
+              <h3>
+                {r.state === "Active" ? (
+                  <a href={"/listing/" + r.id}>{r.title}</a>
+                ) : (
+                  r.title
+                )}
+              </h3>
+              <b>{money(r.price)}</b>
+            </div>
+            <span>{date(r.published)}</span>
           </div>
-          <p>
-            {money(r.price)} · {r.category} · {date(r.published)}
-          </p>
-          {r.reason}
-          <p>
-            {r.views} views · {r.whatsapp} WhatsApp clicks · {r.calls} phone
-            clicks
-          </p>
+          {r.reason && <p>{r.reason}</p>}
+          <div className="seller-clicks">
+            <span>
+              <Eye size={15} />
+              {r.views} views
+            </span>
+            <span>
+              <MessageCircle size={15} />
+              {r.whatsapp} WhatsApp clicks
+            </span>
+            <span>
+              <Phone size={15} />
+              {r.calls} phone clicks
+            </span>
+          </div>
           <details>
             <summary>Preview</summary>
             <Gallery r={r} />
@@ -336,11 +366,15 @@ export async function dashboard(
     parts.push(
       <>
         <Head>Account activity</Head>
-        {rows.map((r, i) => (
-          <p key={i}>
-            {date(r.created)} · {r.message}
-          </p>
-        ))}
+        <div className="seller-notices">
+          {!rows.length && <p>No recent activity.</p>}
+          {rows.map((r, i) => (
+            <p key={i}>
+              <time>{date(r.created)}</time>
+              {r.message}
+            </p>
+          ))}
+        </div>
       </>,
     );
   }
@@ -350,12 +384,20 @@ export async function dashboard(
         rows={await q(
           sql`select l.* from favorites f join live l on l.id=f.ad where f.owner=${u.id} order by published desc`,
         )}
-        empty="Open a listing and choose Save favorite."
+        empty="Open a listing and select Add to watchlist to save it here."
       />,
     );
   if (tab === "favorites" && s.c.env.CATALOG) {
-    const demos = await q(sql`select l.*,true as saved from demo_favorites f join preview_listings l on l.id=f.ad where f.owner=${u.id} and l.demo order by published desc`);
-    if (demos.length) parts.push(<><h2>Saved demo listings</h2><Cards rows={demos}/></>);
+    const demos = await q(
+      sql`select l.*,true as saved from demo_favorites f join preview_listings l on l.id=f.ad where f.owner=${u.id} and l.demo order by published desc`,
+    );
+    if (demos.length)
+      parts.push(
+        <>
+          <h2>Saved demo listings</h2>
+          <Cards rows={demos} />
+        </>,
+      );
   }
   if (tab === "promotions")
     parts.push(
@@ -367,15 +409,27 @@ export async function dashboard(
   if (tab === "profile")
     parts.push(
       <Form a="profile" cls="panel">
-        {url.searchParams.has("saved") && "Saved."}
-        <h3>
-          {u.kind} · Verification {u.verification}
-        </h3>
-        <Field k="name" value={u.name} max={80} />
+        {url.searchParams.has("saved") && <p role="status">Profile saved.</p>}
+        <h2>Profile details</h2>
+        <Field k="name" label="Display name" value={u.name} max={80} />
         <Photos keys={u.avatar ? [u.avatar] : []} />
-        <Field k="bio" type="area" max={1200} value={u.bio} optional />
-        <Field k="location" value={u.location} optional />
-        <Field k="phone" type="tel" optional value={u.phone} />
+        <Field
+          label="About you or your business"
+          k="bio"
+          type="area"
+          max={1200}
+          value={u.bio}
+          optional
+        />
+        <Field k="location" label="Location" value={u.location} optional />
+        <Field
+          k="phone"
+          label="Contact phone"
+          type="tel"
+          optional
+          value={u.phone}
+        />
+        <h2>Visibility and verification</h2>
         <Tick
           k="visible"
           label="Publish profile, membership date and contact details"
@@ -388,12 +442,14 @@ export async function dashboard(
   if (tab === "settings")
     parts.push(
       <Form a="settings" cls="panel">
+        <h2>Sign-in details</h2>
         <p>
           {u.login} · Saving signs out all devices. Leave new password blank to
           keep it.
         </p>
         <Field k="current" type="password" label="Current password" />
         <Password optional />
+        <h2>Account preferences</h2>
         <Tick
           k="alerts"
           label="Show recent activity in overview"
@@ -406,11 +462,11 @@ export async function dashboard(
   return {
     title: links[tab],
     body: (
-      <Shell links={links} base="/dashboard" tab={tab}>
+      <SellerShell u={u} links={links} tab={tab}>
         {parts.map((x, i) => (
           <div key={i}>{x}</div>
         ))}
-      </Shell>
+      </SellerShell>
     ),
   };
 }
