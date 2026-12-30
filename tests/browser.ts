@@ -33,6 +33,20 @@ try {
       ),
       page.url(),
     );
+  await page.goto("/contact");
+  await page.click("#ask-market");
+  const chat = page.locator("#market-help");
+  const send = chat.locator("form button");
+  const question = chat.locator("input");
+  for (const [index, text] of ["hey", "How do I post an ad?", "What does it cost?"].entries()) {
+    await question.fill(text);
+    if (index === 2) await question.press("Enter");
+    else await send.click();
+    await chat.locator(".bubble a").nth(index).waitFor();
+    assert.equal(await send.innerText(), "Send");
+    assert.equal(await send.getAttribute("aria-busy"), null);
+    assert.ok(await send.isEnabled());
+  }
   await page.goto("/discover/jobs");
   await page.hover("[data-dept=family]");
   await page.click("[data-menu=family] .intro a");

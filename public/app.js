@@ -18,6 +18,8 @@ for (const a of document.querySelectorAll("[data-click]"))
   a.onclick = () => track(a.dataset.click, a.dataset.ad);
 for (const form of document.forms)
   form.addEventListener("submit", (e) => {
+    // Dialog forms stay open and manage their own pending state.
+    if (form.method === "dialog") return;
     const b = e.submitter;
     if (!b) return;
     if (
