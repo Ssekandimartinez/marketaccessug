@@ -1,18 +1,39 @@
 import { check, email, normalize, phone, type Env } from "./core";
 
 export function smsSettings(env: Env["Bindings"]) {
+  const egoUser = env.EGOSMS_USERNAME?.trim();
+  const password = env.EGOSMS_PASSWORD?.trim();
+  if (egoUser && password) {
+    return { provider: "egosms" as const, username: egoUser, password, from: env.EGOSMS_SENDER_ID?.trim() };
+  }
   const username = env.AT_USERNAME?.trim();
   const apiKey = env.AT_API_KEY?.trim();
   if (!username || username.toLowerCase() === "sandbox" || !apiKey) return;
-  return { username, apiKey, from: env.AT_SENDER_ID?.trim() };
+  return { provider: "at" as const, username, apiKey, from: env.AT_SENDER_ID?.trim() };
 }
 
 async function sendSms(settings: NonNullable<ReturnType<typeof smsSettings>>, login: string, link: string) {
-  const to = "+" + normalize(login);
+  const number = normalize(login);
+  const message = `Market Access UG: Password reset (15 min). Never share. ${link}`;
+  if (settings.provider === "egosms") {
+    const response = await fetch("https://comms.egosms.co/api/v1/json/", {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(12000),
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        method: "SendSms",
+        userdata: { username: settings.username, password: settings.password },
+        msgdata: [{ number, message, senderid: settings.from || undefined, priority: 1 }],
+      }),
+    });
+    if (!response.ok) return false;
+    const result = await response.json() as { Status?: string };
+    return result?.Status === "OK";
+  }
+  const to = "+" + number;
   const body = new URLSearchParams({
     username: settings.username,
     to,
-    message: `Market Access UG: Password reset (15 min). Never share. ${link}`,
+    message,
   });
   if (settings.from) body.set("from", settings.from);
   const response = await fetch("https://api.africastalking.com/version1/messaging", {

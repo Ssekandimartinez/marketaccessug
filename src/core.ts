@@ -18,6 +18,9 @@ export type Env = {
     RECOVERY_FROM?: string;
     GMAIL_USER?: string;
     GMAIL_APP_PASSWORD?: string;
+    EGOSMS_USERNAME?: string;
+    EGOSMS_PASSWORD?: string;
+    EGOSMS_SENDER_ID?: string;
     AT_USERNAME?: string;
     AT_API_KEY?: string;
     AT_SENDER_ID?: string;

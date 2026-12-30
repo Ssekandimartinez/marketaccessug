@@ -1,6 +1,8 @@
 # Deployment runbook
 ## Current hosted site
 
+For EgoSMS, complete identity verification under Settings → API Settings at https://comms.egosms.co/. Store the API username and API password as Cloudflare Worker secrets `EGOSMS_USERNAME` and `EGOSMS_PASSWORD`. Optionally set `EGOSMS_SENDER_ID` to an approved sender. Otherwise the provider uses its default. When both providers are configured, EgoSMS takes precedence. A failed request is never retried through another gateway. Check SMS credit and verify receipt on a phone you control before announcing availability.
+
 For SMS recovery, use a live Africa’s Talking application enabled for Uganda. Set `AT_USERNAME` to the application username and `AT_API_KEY` to its production key in Cloudflare Worker secrets. Configure `AT_SENDER_ID` if required by your provider route, using an approved sender. Set spending limits with the provider and test with a registered phone account you control. Check the delivery report and open the link on the phone. Provider acceptance alone does not confirm delivery. Remove `AT_API_KEY` to disable this integration. Without any configured phone gateway, phone users are directed to support.
 
 For Gmail recovery, configure the Worker secrets `GMAIL_USER` (full Gmail address) and `GMAIL_APP_PASSWORD` (dedicated Google app password). Keep 2-Step Verification enabled. The Worker uses TLS on smtp.gmail.com port 465. Gmail takes precedence over Resend when both Gmail secrets are present. Remove the app password secret to disable this delivery method. Use a controlled account to verify delivery and one-time reset before announcing availability. Without an SMS gateway, phone users should contact support.

@@ -5,6 +5,32 @@ import { action } from "../src/actions";
 import { digest, type C } from "../src/core";
 import { recoverySender } from "../src/recovery";
 
+test("EgoSMS uses one local account number and never retries through another provider", async (t) => {
+  const env = { DATABASE_URL: "", MEDIA: {} as C["env"]["MEDIA"],
+    EGOSMS_USERNAME: "test-user", EGOSMS_PASSWORD: "dummy",
+    AT_USERNAME: "alternative", AT_API_KEY: "unused" };
+  const link = "https://market-access-ug.marketaccessug.workers.dev/reset#" + "x".repeat(43);
+  const send = t.mock.method(globalThis, "fetch", async (_url: string, _init: RequestInit) =>
+    Response.json({ Status: "OK" }));
+  assert.equal(await recoverySender(env, "0700000000")(link), true);
+  const [url, init] = send.mock.calls[0].arguments;
+  assert.ok(init);
+  assert.equal(url, "https://comms.egosms.co/api/v1/json/");
+  assert.equal(init.redirect, "error");
+  const data = JSON.parse(String(init.body));
+  assert.equal(data.method, "SendSms");
+  assert.deepEqual(data.userdata, { username: "test-user", password: "dummy" });
+  assert.equal(data.msgdata.length, 1);
+  assert.equal(data.msgdata[0].number, "256700000000");
+  assert.ok(data.msgdata[0].message.endsWith(link));
+  assert.ok(data.msgdata[0].message.length <= 160);
+  assert.equal(data.msgdata[0].senderid, undefined);
+  send.mock.mockImplementationOnce(async () => Response.json({ Status: "Failed" }));
+  assert.equal(await recoverySender({...env, EGOSMS_SENDER_ID: "MarketUG"}, "+256700000000")(link), false);
+  assert.equal(JSON.parse(String(send.mock.calls[1].arguments[1]?.body)).msgdata[0].senderid, "MarketUG");
+  assert.equal(send.mock.callCount(), 2);
+});
+
 test("SMS recovery targets one registered Uganda number and checks provider acceptance", async (t) => {
   const env = { DATABASE_URL: "", MEDIA: {} as C["env"]["MEDIA"],
     AT_USERNAME: "test-app", AT_API_KEY: "test-key", AT_SENDER_ID: "MarketUG",
