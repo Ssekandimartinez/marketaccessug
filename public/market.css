@@ -881,3 +881,34 @@ main.testing-survey { max-width: 680px; margin: 32px auto; }
 .testing-survey button { background: #112D50; color: white; border-bottom: 3px solid #FF7500; }
 .trial-business { display: block; padding: 10px; color: white; background: #112D50; border-left: 4px solid #FF7500; }
 .trial-business:is(:hover,:focus-visible) { color: white; text-decoration: underline #058ED8; }
+
+#visit-feedback {
+  width: min(460px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 22px;
+  border: 0;
+  border-top: 4px solid #058ed8;
+  border-radius: 16px;
+  color: #112d50;
+  background: white;
+}
+#visit-feedback::backdrop { background: #112d5099; }
+#visit-feedback > button {
+  float: right;
+  padding: 0;
+  width: 36px;
+  min-height: 36px;
+  font-size: 24px;
+  color: #112d50;
+  background: #edf5ff;
+  border: 0;
+}
+#visit-feedback h2 { margin: 0 42px 12px 0; font-size: 21px; }
+#visit-feedback p { font-size: 14px; }
+#visit-feedback form { gap: 12px; margin-top: 16px; }
+#visit-feedback label { margin: 0; text-transform: none; font-size: 14px; }
+#visit-feedback textarea { height: 72px; }
+#visit-feedback [role=status]:empty { display: none; }

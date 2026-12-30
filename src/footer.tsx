@@ -1,7 +1,6 @@
 type Entry = { href: string; label: string; body?: string; action?: string[] };
 const groups: Record<string, Entry[]> = {
   "About us": [
-    { href: "/survey", label: "Testing survey" },
     { href: "/careers", label: "We are hiring!" },
     {
       href: "/about",

@@ -1,6 +1,6 @@
 import {Storefront} from "./seller";
 import { reviews } from "./reviews";
-import { Survey } from "./survey";
+import { Survey, SurveyPopup } from "./survey";
 import { promotions } from "./promotions";
 import { getCookie, deleteCookie } from "hono/cookie";
 import { demoProfile } from "./demo-sellers";
@@ -174,6 +174,7 @@ export function Layout({
         </header>
         <Hero cats={cats} signedIn={!!user} params={url.searchParams} />
         {body}
+        {/^\/(listing|sample|inbox)\//.test(path) && <SurveyPopup />}
         <Footer />
         <button type="button" id="ask-market" aria-haspopup="dialog" aria-controls="market-help">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg>Ask Amani
@@ -205,7 +206,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     const sent = receipt && (await q(sql`delete from tokens where key=${await digest(receipt)}
       and purpose='survey' and expires>now() returning key`)).length > 0;
     if (receipt) deleteCookie(s.c, "survey-receipt", { path: "/survey" });
-    return { title: "Testing survey", body: <Survey sent={!!sent} /> };
+    return { title: "Share feedback", body: <Survey sent={!!sent} /> };
   }
   const catalog = !!s.c.env.CATALOG;
   const source = catalog ? sql`preview_listings` : sql`live`;

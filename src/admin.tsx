@@ -83,7 +83,7 @@ export async function admin(s: State, tab = ""): Promise<Result> {
       verification: "Verification",
       analytics: "Analytics",
       activity: "Buyer & seller activity",
-      survey: "Testing survey",
+      survey: "Survey feedback",
       audit: "Audit Logs",
       settings: "Platform Settings",
       admins: "Admin Management",

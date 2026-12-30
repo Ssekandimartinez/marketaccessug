@@ -493,3 +493,57 @@ if (themePicker) {
     } catch { /* Keep the selection for this page. */ }
   };
 }
+
+const feedback = find("#visit-feedback");
+if (feedback) {
+  const key = "visit-feedback-shown";
+  const thread = find(".thread");
+  const form = find("form", feedback);
+  const close = find("button", feedback);
+  close.onclick = () => feedback.close();
+
+  function scheduleSurvey() {
+    try {
+      if (sessionStorage.getItem(key)) return;
+    } catch { /* Storage may be disabled. */ }
+    if (location.pathname.startsWith("/inbox/") &&
+        (!thread || thread.dataset.active === "false" ||
+         (thread.dataset.page && thread.dataset.page !== "1") ||
+         !find(".incoming", thread) || !find(".outgoing", thread))) return;
+    observer?.disconnect();
+    function showWhenIdle() {
+      if (document.hidden || find("dialog[open]") ||
+          document.activeElement.matches("input,textarea,select,[contenteditable=true]")) {
+        setTimeout(showWhenIdle, 3000);
+        return;
+      }
+      feedback.showModal();
+      try { sessionStorage.setItem(key, "1"); } catch { /* Optional storage. */ }
+    }
+    setTimeout(showWhenIdle, 5000);
+  }
+  const observer = thread && new MutationObserver(scheduleSurvey);
+  observer?.observe(thread, {childList: true});
+  scheduleSurvey();
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const send = find("button", form);
+    const status = find('[role="status"]', feedback);
+    if (send.disabled) return;
+    send.disabled = true;
+    try {
+      const response = await fetch(form.action, {method:"POST", body:new FormData(form)});
+      if (!response.ok || !(await response.text()).includes("data-survey-sent")) throw Error();
+      form.remove();
+      find("h2", feedback).textContent = "Thanks for your feedback!";
+      status.textContent = "Your feedback has been recorded.";
+      close.focus();
+    } catch {
+      status.textContent = "We could not confirm your response. Please try again.";
+      send.disabled = false;
+      send.removeAttribute("aria-busy");
+      send.textContent = "Send feedback";
+    }
+  };
+}
