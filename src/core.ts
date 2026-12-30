@@ -18,6 +18,9 @@ export type Env = {
     RECOVERY_FROM?: string;
     GMAIL_USER?: string;
     GMAIL_APP_PASSWORD?: string;
+    AT_USERNAME?: string;
+    AT_API_KEY?: string;
+    AT_SENDER_ID?: string;
     LOCAL?: Query;
     CATALOG?: boolean;
   };

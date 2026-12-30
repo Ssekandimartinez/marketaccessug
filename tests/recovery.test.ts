@@ -5,6 +5,35 @@ import { action } from "../src/actions";
 import { digest, type C } from "../src/core";
 import { recoverySender } from "../src/recovery";
 
+test("SMS recovery targets one registered Uganda number and checks provider acceptance", async (t) => {
+  const env = { DATABASE_URL: "", MEDIA: {} as C["env"]["MEDIA"],
+    AT_USERNAME: "test-app", AT_API_KEY: "test-key", AT_SENDER_ID: "MarketUG",
+    GMAIL_USER: "sender@gmail.com", GMAIL_APP_PASSWORD: "dummy" };
+  const link = "https://market-access-ug.marketaccessug.workers.dev/reset#" + "x".repeat(43);
+  let statusCode = 101;
+  let number = "+256700000000";
+  const send = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(url, "https://api.africastalking.com/version1/messaging");
+    assert.equal(new Headers(init.headers).get("apiKey"), "test-key");
+    const data = init.body as URLSearchParams;
+    assert.equal(data.get("to"), "+256700000000");
+    assert.equal(data.get("from"), "MarketUG");
+    assert.ok(data.get("message")!.endsWith(link));
+    assert.ok(data.get("message")!.length <= 160);
+    return Response.json({ SMSMessageData: { Recipients: [{ number, statusCode }] } });
+  });
+  for (const login of ["0700000000", "256700000000", "+256700000000"]) {
+    assert.equal(await recoverySender(env, login)(link), true);
+  }
+  number = "+256700000001";
+  assert.equal(await recoverySender(env, "0700000000")(link), false);
+  number = "+256700000000";
+  statusCode = 401;
+  assert.equal(await recoverySender(env, number)(link), false);
+  assert.throws(() => recoverySender({...env, AT_USERNAME: "sandbox"}, number), /Phone recovery/);
+  assert.equal(send.mock.callCount(), 5);
+});
+
 test("Gmail sends one reset link to one mailbox and never handles phone numbers", async () => {
   const env = { DATABASE_URL: "", MEDIA: {} as C["env"]["MEDIA"],
     GMAIL_USER: "sender@gmail.com", GMAIL_APP_PASSWORD: "aaaa bbbb cccc dddd" };

@@ -1,6 +1,8 @@
 # Deployment runbook
 ## Current hosted site
 
+For SMS recovery, use a live Africa’s Talking application enabled for Uganda. Set `AT_USERNAME` to the application username and `AT_API_KEY` to its production key in Cloudflare Worker secrets. Configure `AT_SENDER_ID` if required by your provider route, using an approved sender. Set spending limits with the provider and test with a registered phone account you control. Check the delivery report and open the link on the phone. Provider acceptance alone does not confirm delivery. Remove `AT_API_KEY` to disable this integration. Without any configured phone gateway, phone users are directed to support.
+
 For Gmail recovery, configure the Worker secrets `GMAIL_USER` (full Gmail address) and `GMAIL_APP_PASSWORD` (dedicated Google app password). Keep 2-Step Verification enabled. The Worker uses TLS on smtp.gmail.com port 465. Gmail takes precedence over Resend when both Gmail secrets are present. Remove the app password secret to disable this delivery method. Use a controlled account to verify delivery and one-time reset before announcing availability. Without an SMS gateway, phone users should contact support.
 
 https://market-access-ug.marketaccessug.workers.dev runs on the market-access-ug Worker with Neon project summer-water-23020168. For this site use `wrangler.free.jsonc`. The default configuration below targets a separate R2 and AI setup. Do not use the default configuration when updating the live site.

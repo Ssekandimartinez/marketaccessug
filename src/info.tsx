@@ -1,4 +1,5 @@
 import { guides } from "./footer";
+import { smsSettings } from "./recovery";
 import { type State, check } from "./core";
 import { Form, Field, Select, type Result } from "./ui";
 export function Password({ optional = false }) {
@@ -59,6 +60,7 @@ export function info({ url, c }: State): Result {
   const title = names[page];
   const login = <Field k="login" label="Email or Ugandan phone" max={254} />;
   const gateway = c.env.LOCAL || (c.env.RECOVERY_URL?.startsWith("https://") && c.env.RECOVERY_TOKEN);
+  const recoveryPhone = gateway || smsSettings(c.env);
   const recoveryEmail = (c.env.GMAIL_USER && c.env.GMAIL_APP_PASSWORD) ||
     (c.env.RESEND_API_KEY && c.env.RECOVERY_FROM);
   return {
@@ -105,10 +107,13 @@ export function info({ url, c }: State): Result {
           )}
           {page === "forgot" &&
             (p.has("sent") ? (
-              <p>If an eligible account exists, a recovery link has been requested. It expires in 15 minutes. Check your spam folder or <a href="/contact">contact support</a> if it doesn’t arrive.</p>
-            ) : gateway || recoveryEmail ? (
+              <p>If an eligible account exists, a recovery link has been requested. It expires in 15 minutes. If it doesn’t arrive, <a href="/contact">contact support</a>.</p>
+            ) : recoveryPhone || recoveryEmail ? (
               <Form a="forgot">
-                {gateway ? login : <>
+                {gateway || (recoveryPhone && recoveryEmail) ? <>
+                  {login}
+                  <p>Use the email address or Ugandan phone number you registered with. We’ll send a reset link by email or SMS.</p>
+                </> : recoveryPhone ? <Field k="login" label="Registered Ugandan phone number" max={13} /> : <>
                   <Field k="login" type="email" label="Account email" max={254} />
                   <p>Registered with a phone number? <a href="/contact">Contact support</a> for help.</p>
                 </>}

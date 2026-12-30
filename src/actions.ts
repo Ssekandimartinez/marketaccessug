@@ -83,7 +83,9 @@ export async function action(s: State, a: string) {
     );
     if (a === "forgot") {
       const deliver = c.env.LOCAL ? null : recoverySender(c.env, login);
-      const token = random();
+      // Keep the full 256 bits while shortening the reset URL for SMS.
+      const token = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+        .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
       if (r) {
         const key = await digest(token);
         const [issued] = await q(

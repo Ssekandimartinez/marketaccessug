@@ -1,4 +1,34 @@
-import { check, email, type Env } from "./core";
+import { check, email, normalize, phone, type Env } from "./core";
+
+export function smsSettings(env: Env["Bindings"]) {
+  const username = env.AT_USERNAME?.trim();
+  const apiKey = env.AT_API_KEY?.trim();
+  if (!username || username.toLowerCase() === "sandbox" || !apiKey) return;
+  return { username, apiKey, from: env.AT_SENDER_ID?.trim() };
+}
+
+async function sendSms(settings: NonNullable<ReturnType<typeof smsSettings>>, login: string, link: string) {
+  const to = "+" + normalize(login);
+  const body = new URLSearchParams({
+    username: settings.username,
+    to,
+    message: `Market Access UG: Password reset (15 min). Never share. ${link}`,
+  });
+  if (settings.from) body.set("from", settings.from);
+  const response = await fetch("https://api.africastalking.com/version1/messaging", {
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(12000),
+    headers: { apiKey: settings.apiKey, Accept: "application/json" },
+    body,
+  });
+  if (!response.ok) return false;
+  const result = await response.json() as {
+    SMSMessageData?: { Recipients?: { number: string; statusCode: number }[] };
+  };
+  const recipients = result.SMSMessageData?.Recipients;
+  return Array.isArray(recipients) && recipients.length === 1 &&
+    normalize(recipients[0].number) === normalize(login) &&
+    [100, 101, 102].includes(Number(recipients[0].statusCode));
+}
 
 async function sendGmail(username: string, password: string, to: string, subject: string, text: string) {
   const { WorkerMailer, LogLevel } = await import("worker-mailer");
@@ -20,7 +50,8 @@ export function recoverySender(env: Env["Bindings"], login: string, smtp = sendG
   const gmail = email(login) && user && password;
   const useEmail = gmail || (email(login) && key && from);
   const webhook = url?.startsWith("https://") && token;
-  check(useEmail || webhook, email(login)
+  const sms = phone(login) && smsSettings(env);
+  check(sms || useEmail || webhook, email(login)
     ? "Email recovery is unavailable. Contact support."
     : "Phone recovery is unavailable. Please contact support.", 503);
   return async (link: string) => {
@@ -39,6 +70,7 @@ export function recoverySender(env: Env["Bindings"], login: string, smtp = sendG
       ].join("\n\n"),
     } : { login, link };
     try {
+      if (sms) return await sendSms(sms, login, link);
       if (gmail && user && password && payload.text) {
         await smtp(user, password, login, payload.subject, payload.text);
         return true;
