@@ -1,6 +1,8 @@
 # Deployment runbook
 ## Current hosted site
 
+For Gmail recovery, configure the Worker secrets `GMAIL_USER` (full Gmail address) and `GMAIL_APP_PASSWORD` (dedicated Google app password). Keep 2-Step Verification enabled. The Worker uses TLS on smtp.gmail.com port 465. Gmail takes precedence over Resend when both Gmail secrets are present. Remove the app password secret to disable this delivery method. Use a controlled account to verify delivery and one-time reset before announcing availability. Without an SMS gateway, phone users should contact support.
+
 https://market-access-ug.marketaccessug.workers.dev runs on the market-access-ug Worker with Neon project summer-water-23020168. For this site use `wrangler.free.jsonc`. The default configuration below targets a separate R2 and AI setup. Do not use the default configuration when updating the live site.
 
 The hosted database uses migrations 001 through 004 and the market_runtime role with docs/runtime-grants.sql. DATABASE_URL is a Worker secret. Hosted passwords use salted SHA-256 pre-hashing and pgcrypto bcrypt. Local tests use PBKDF2. Keep pgcrypto installed. Private images use media_files with a 200 MB application threshold. Monitor Neon storage and transfer, including unattached uploads. The assistant uses local guides.

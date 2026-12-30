@@ -59,7 +59,8 @@ export function info({ url, c }: State): Result {
   const title = names[page];
   const login = <Field k="login" label="Email or Ugandan phone" max={254} />;
   const gateway = c.env.LOCAL || (c.env.RECOVERY_URL?.startsWith("https://") && c.env.RECOVERY_TOKEN);
-  const recoveryEmail = c.env.RESEND_API_KEY && c.env.RECOVERY_FROM;
+  const recoveryEmail = (c.env.GMAIL_USER && c.env.GMAIL_APP_PASSWORD) ||
+    (c.env.RESEND_API_KEY && c.env.RECOVERY_FROM);
   return {
     title,
     body: (

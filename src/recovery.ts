@@ -1,13 +1,31 @@
 import { check, email, type Env } from "./core";
 
-export function recoverySender(env: Env["Bindings"], login: string) {
+async function sendGmail(username: string, password: string, to: string, subject: string, text: string) {
+  const { WorkerMailer, LogLevel } = await import("worker-mailer");
+  await WorkerMailer.send({
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    startTls: false,
+    authType: "plain",
+    logLevel: LogLevel.NONE,
+    credentials: { username, password },
+  }, { from: { name: "Market Access UG", email: username }, to, subject, text });
+}
+
+export function recoverySender(env: Env["Bindings"], login: string, smtp = sendGmail) {
   const { RESEND_API_KEY: key, RECOVERY_FROM: from, RECOVERY_URL: url, RECOVERY_TOKEN: token } = env;
-  const useEmail = email(login) && key && from;
+  const user = env.GMAIL_USER;
+  const password = env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+  const gmail = email(login) && user && password;
+  const useEmail = gmail || (email(login) && key && from);
   const webhook = url?.startsWith("https://") && token;
   check(useEmail || webhook, email(login)
     ? "Email recovery is unavailable. Contact support."
     : "Phone recovery is unavailable. Please contact support.", 503);
   return async (link: string) => {
+    // Accept only a single mailbox, never an address list or a display name.
+    if (useEmail && /[\x00-\x20\x7f<>,;:"\\()[\]]/.test(login)) return;
     const payload = useEmail ? {
       from: `Market Access UG <${from}>`,
       to: [login],
@@ -21,6 +39,10 @@ export function recoverySender(env: Env["Bindings"], login: string) {
       ].join("\n\n"),
     } : { login, link };
     try {
+      if (gmail && user && password && payload.text) {
+        await smtp(user, password, login, payload.subject, payload.text);
+        return;
+      }
       const response = await fetch(useEmail ? "https://api.resend.com/emails" : url!, {
         method: "POST",
         redirect: "error",

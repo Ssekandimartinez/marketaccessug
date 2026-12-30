@@ -5,6 +5,20 @@ import { action } from "../src/actions";
 import { digest, type C } from "../src/core";
 import { recoverySender } from "../src/recovery";
 
+test("Gmail sends one reset link to one mailbox and never handles phone numbers", async () => {
+  const env = { DATABASE_URL: "", MEDIA: {} as C["env"]["MEDIA"],
+    GMAIL_USER: "sender@gmail.com", GMAIL_APP_PASSWORD: "aaaa bbbb cccc dddd" };
+  const calls: string[][] = [];
+  const smtp = async (...args: string[]) => { calls.push(args); };
+  const link = "https://example.org/reset#example";
+  await recoverySender(env, "buyer@example.org", smtp)(link);
+  await recoverySender(env, "other,buyer@example.org", smtp)(link);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].slice(0,3), [env.GMAIL_USER, "aaaabbbbccccdddd", "buyer@example.org"]);
+  assert.ok(calls[0][4].includes(link));
+  assert.throws(() => recoverySender(env, "256700000000"), /Phone recovery/);
+});
+
 test("recovery sends one private email only to an eligible account", async (t) => {
   const { pg, bindings } = await local(".work/recovery-test");
   t.after(() => pg.close());
