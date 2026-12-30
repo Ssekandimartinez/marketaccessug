@@ -1,3 +1,4 @@
+import { MetricIcon } from "./metric-icon";
 ﻿import {
   LayoutDashboard,
   Layers,
@@ -14,10 +15,6 @@
   CalendarDays,
   Phone,
   Store,
-  Eye,
-  MousePointerClick,
-  Clock3,
-  CircleCheck,
   ExternalLink,
   LockKeyhole,
   Globe,
@@ -139,20 +136,16 @@ export function Performance({ values, rows }: { values: number[]; rows: Row[] })
       caption="All time · Most viewed listings"
       points={top.map(r => ({label: r.title, count: Number(r.views)}))} />
     <div className="seller-metrics">
-      {[CircleCheck, Clock3, Eye, MousePointerClick].map((Icon, i) => (
-        <div key={i}>
-          <Icon size={19} />
-          <strong>{(i === 2 ? rows.length : values[i]).toLocaleString("en")}</strong>
-          <span>
-            {
-              [
-                "Active listings",
-                "Pending review",
-                "Total listings",
-                "Contact clicks",
-              ][i]
-            }
-          </span>
+      {([
+        ["active", "Active listings", values[0]],
+        ["pending", "Pending review", values[1]],
+        ["listings", "Total listings", rows.length],
+        ["contacts", "Contact clicks", values[3]],
+      ] as const).map(([name, label, count]) => (
+        <div key={name}>
+          <MetricIcon name={name} />
+          <strong>{count.toLocaleString("en")}</strong>
+          <span>{label}</span>
         </div>
       ))}
     </div>

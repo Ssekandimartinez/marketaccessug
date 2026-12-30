@@ -1,3 +1,4 @@
+import { MetricIcon } from "./metric-icon";
 ﻿import {
   LayoutDashboard,
   Layers,
@@ -121,7 +122,7 @@ export function Overview({
     ["sellers", "Active sellers"],
     ["listings", "Total listings"],
     ["promotions", "Sponsored"],
-  ];
+  ] as const;
   const tasks = [
     ["queue", "Pending listings"],
     ["verification", "Verification requests"],
@@ -146,13 +147,9 @@ export function Overview({
           points={days.map(d => ({ label: d.label, count: Number(d.ads) }))} />
         <div className="totals">
         {metrics.map(([key, label]) => {
-          const Icon = icons[key];
           return (
             <a href={href(key)} key={key}>
-              <i>
-                <Icon size={21} />
-              </i>
-              <ArrowUpRight size={16} />
+              <MetricIcon name={key} />
               <span>{label}</span>
               <strong>{format(r[label])}</strong>
             </a>
