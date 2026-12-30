@@ -468,3 +468,12 @@ if (sellerMenu) {
       (sellerMenu.clientWidth - current.offsetWidth) / 2;
   }
 }
+for (const button of document.querySelectorAll(".password-toggle")) {
+  const input = button.parentElement.querySelector("input");
+  button.onclick = () => {
+    const reveal = input.type === "password";
+    input.type = reveal ? "text" : "password";
+    button.classList.toggle("revealed", reveal);
+    button.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+  };
+}

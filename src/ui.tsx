@@ -1,5 +1,5 @@
 import { demoImages } from "./demo-images";
-import { MessageCircle, Phone } from "lucide-react";
+import { Eye, EyeOff, MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   Heart,
@@ -102,6 +102,20 @@ export function Field({
     required: !optional,
     maxLength: max,
   };
+  if (type === "password") {
+    return (
+      <div className="password-field">
+        <label>
+          {label}
+          <input {...props} type="password" minLength={k === "current" ? undefined : 12} />
+        </label>
+        <button type="button" className="password-toggle" aria-label="Show password">
+          <Eye size={20} aria-hidden="true" />
+          <EyeOff size={20} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
   return (
     <label>
       {label}
@@ -111,7 +125,6 @@ export function Field({
         <input
           {...props}
           type={type}
-          minLength={type === "password" && k !== "current" ? 12 : undefined}
           min={type === "number" ? 0 : undefined}
         />
       )}
