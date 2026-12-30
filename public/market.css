@@ -261,7 +261,7 @@ body
     [action="/api/forgot"],
     [action="/api/reset"]
   )
-  button {
+  button:not([type="button"]) {
   width: 100%;
   justify-content: center;
   margin: 22px 0 12px;
