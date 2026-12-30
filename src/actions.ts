@@ -124,6 +124,7 @@ export async function action(s: State, a: string) {
     });
     await log(r.id, "Signed in");
     const next = opt("next", 1500);
+    if (/^\/(seller|business)\/[0-9a-f-]{36}#reviews$/.test(next)) return next;
     return /^\/inbox(?:\/[0-9a-f-]{36})?$/.test(next) || next === "/post" || next?.startsWith("/post?") ? next : "/dashboard";
   }
   function fieldRaw(k: string) {
@@ -245,6 +246,24 @@ export async function action(s: State, a: string) {
     return "/dashboard/profile?saved=1";
   }
   check(uuid(id) || a === "category" || a === "demo", "Invalid reference.");
+  if (a === "review" || a === "delete-review") {
+    const [seller] = await q(sql`select kind from users where id=${id} and visible and not blocked`);
+    check(seller, "Seller unavailable.", 404);
+    if (a === "delete-review") {
+      const author = field("author");
+      check(uuid(author) && (author === owner || mod(u)), "Cannot remove this review.", 403);
+      await q(sql`delete from seller_reviews where seller=${id} and author=${author}`);
+    } else {
+      check(id.toLowerCase() !== owner, "You cannot review yourself.", 403);
+      const rating = field("rating", 1);
+      check(/^[1-5]$/.test(rating), "Choose a rating from 1 to 5.");
+      await q(sql`insert into seller_reviews(seller,author,rating,feedback)
+        values(${id},${owner},${Number(rating)},${field("feedback", 1000)})
+        on conflict(seller,author) do update set rating=excluded.rating,
+          feedback=excluded.feedback, updated=now()`);
+    }
+    return (seller.kind === "Business" ? "/business/" : "/seller/") + id.toLowerCase() + "#reviews";
+  }
   if (a === "demo-favorite" && c.env.CATALOG) {
     if (on("remove")) await q(sql`delete from demo_favorites where owner=${owner} and ad=${id}`);
     else await q(sql`insert into demo_favorites select ${owner},id from preview_listings where demo and id=${id} on conflict do nothing`);

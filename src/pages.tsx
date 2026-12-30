@@ -1,4 +1,5 @@
 import {Storefront} from "./seller";
+import { reviews } from "./reviews";
 import { demoProfile } from "./demo-sellers";
 import { inbox } from "./inbox";
 import { ListingDetail } from "./listing";
@@ -505,11 +506,13 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       body: (
         <main className="seller-page">
           <Storefront r={r} own={user?.id===r.id}/>
+          <a href="#reviews">Seller reviews</a>
           <Head>Active listings</Head>
           <Cards
             signedIn={!!user}
             rows={listings.slice(0,12)} empty="No active listings from this seller."/>
           <Pager p={p} more={listings.length>12}/>
+          {await reviews(s, r.id)}
         </main>
       ),
     };

@@ -96,6 +96,8 @@ test("marketplace integration", async () => {
     await req("/api/demo", {}, 403);
     await req("/api/profile", { name: "Tester", visible: "on", verify: "on" });
     await req("/seller/" + u.id);
+    const review = { id: u.id, rating: "5", feedback: "Prompt delivery" };
+    await req("/api/review", review, 403);
     for (const page of [
       "",
       "/listings",
@@ -149,6 +151,18 @@ test("marketplace integration", async () => {
     await req("/api/register", { ...account, login: "other@example.org" });
     await req("/api/login", { ...credentials, login: "other@example.org" });
     const admin = cookie;
+    await req("/api/review", { ...review, rating: "0" }, 400);
+    await req("/api/review", review);
+    assert.match(await req("/seller/" + u.id), /Prompt delivery/);
+    await req("/api/review", { ...review, rating: "4", feedback: "Helpful seller" });
+    const [entry] = await sql("select * from seller_reviews");
+    assert.equal(entry.rating, 4);
+    cookie = seller;
+    const deletion = { id: u.id, author: entry.author };
+    await req("/api/delete-review", deletion, 403);
+    cookie = admin;
+    await req("/api/delete-review", deletion);
+    assert.match(await req("/seller/" + u.id), /No reviews yet/);
     await req("/api/status", { id, status: "Removed" }, 403);
     await req("/api/save", ad, 403);
     await req("/media/" + key, undefined, 404);

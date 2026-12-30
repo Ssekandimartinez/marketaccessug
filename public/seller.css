@@ -562,3 +562,21 @@
     padding: 9px;
   }
 }
+
+#reviews {
+  scroll-margin-top: 110px;
+  margin: 28px 0;
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--line);
+  border-top: 3px solid #058ED8;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+#reviews span[aria-hidden] { color: #FF7500; }
+#reviews summary, #reviews a { cursor: pointer; font-weight: 700; text-decoration: underline #058ED8; }
+#reviews article { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+#reviews article p { white-space: pre-wrap; }
+#reviews form { display: grid; gap: 12px; max-width: 580px; margin-top: 14px; }
+#reviews :is(textarea, select) { display: block; width: 100%; margin-top: 6px; }
+#reviews button { justify-self: start; background: #112D50; color: white; }
+#reviews button:hover { box-shadow: 0 0 0 2px #058ED8; }
