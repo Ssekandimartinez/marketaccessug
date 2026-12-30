@@ -250,6 +250,7 @@ export async function dashboard(
     if (tab !== "listings")
       parts.push(
         <Performance
+          rows={rows}
           values={[
             rows.filter((r) => r.state === "Active").length,
             rows.filter((r) => r.state === "Pending").length,

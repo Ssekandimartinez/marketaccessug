@@ -24,6 +24,7 @@
   type LucideIcon,
 } from "lucide-react";
 import type { Row } from "./core";
+import { ThemePicker, Spotlight } from "./dashboard-theme";
 import { Avatar, Verified, profile, date, Form, type Child } from "./ui";
 
 const icons: Record<string, LucideIcon> = {
@@ -95,6 +96,7 @@ export function SellerShell({
             <span>Seller account</span>
             <h1>{links[tab]}</h1>
           </div>
+          <ThemePicker />
           <a className="seller-post" href="/post">
             <Plus size={18} />
             Post an ad
@@ -129,25 +131,31 @@ export function SellerShell({
   );
 }
 
-export function Performance({ values }: { values: number[] }) {
+export function Performance({ values, rows }: { values: number[]; rows: Row[] }) {
+  const top = rows.filter(r => +r.views > 0).sort((a,b) => +b.views - +a.views).slice(0,4);
   return (
+    <div className="dashboard-summary">
+    <Spotlight title="Listing views" total={values[2]} ranked
+      caption="All time · Most viewed listings"
+      points={top.map(r => ({label: r.title, count: Number(r.views)}))} />
     <div className="seller-metrics">
       {[CircleCheck, Clock3, Eye, MousePointerClick].map((Icon, i) => (
         <div key={i}>
           <Icon size={19} />
-          <strong>{values[i].toLocaleString("en")}</strong>
+          <strong>{(i === 2 ? rows.length : values[i]).toLocaleString("en")}</strong>
           <span>
             {
               [
                 "Active listings",
                 "Pending review",
-                "Listing views",
+                "Total listings",
                 "Contact clicks",
               ][i]
             }
           </span>
         </div>
       ))}
+    </div>
     </div>
   );
 }

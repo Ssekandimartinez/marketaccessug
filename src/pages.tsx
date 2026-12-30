@@ -99,6 +99,7 @@ export function Layout({
         {!path.startsWith("/admin") && <link rel="stylesheet" href="/market.css" />}
         {/^\/(dashboard|seller|business|businesses|demo-seller)(\/|$)/.test(path) && <link rel="stylesheet" href="/seller.css" />}
         {path.startsWith("/admin") && <link rel="stylesheet" href="/console.css" />}
+        {/^\/(admin|dashboard)(\/|$)/.test(path) && <link rel="stylesheet" href="/dashboard.css" />}
         <script src="/app.js" defer />
         <script src="/assistant.js" defer />
         <link rel="stylesheet" href="/assistant.css" />

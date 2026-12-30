@@ -477,3 +477,20 @@ for (const button of document.querySelectorAll(".password-toggle")) {
     button.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
   };
 }
+
+const themePicker = document.querySelector("#dashboard-theme");
+if (themePicker) {
+  const dashboard = themePicker.closest("main");
+  try {
+    const saved = localStorage.getItem("dashboard-theme");
+    if ([...themePicker.options].some(option => option.value === saved))
+      themePicker.value = saved;
+  } catch { /* Storage may be disabled. */ }
+  dashboard.dataset.theme = themePicker.value;
+  themePicker.onchange = () => {
+    dashboard.dataset.theme = themePicker.value;
+    try {
+      localStorage.setItem("dashboard-theme", themePicker.value);
+    } catch { /* Keep the selection for this page. */ }
+  };
+}

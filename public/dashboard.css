@@ -1,0 +1,381 @@
+main:is(.console, .seller-hub) {
+  --accent: #d2fa58;
+  --canvas: #f4f5f0;
+  --surface: #fff;
+  --ink: #202223;
+  --sub: #60665e;
+  --edge: #e2e5de;
+  --rail: #1b1d21;
+  --glow: #414b29;
+  background: var(--canvas);
+  color: var(--ink);
+}
+main[data-theme="coral"] {
+  --accent: #ffb48c;
+  --canvas: #faf4ef;
+  --rail: #372826;
+  --glow: #684539;
+}
+main[data-theme="plum"] {
+  --accent: #ffb9ea;
+  --canvas: #f7f2f7;
+  --rail: #301c31;
+  --glow: #683a64;
+}
+main[data-theme="forest"] {
+  --accent: #96efbf;
+  --canvas: #eff4ef;
+  --rail: #152820;
+  --glow: #305a42;
+}
+main[data-theme="teal"] {
+  --accent: #6de6da;
+  --glow: #205250;
+}
+main:is([data-theme="night"], [data-theme="teal"]) {
+  --canvas: #101214;
+  --surface: #1b1e22;
+  --ink: #f3f5f4;
+  --sub: #b6bcbf;
+  --edge: #34383d;
+  --rail: #141619;
+}
+body:has(.seller-hub) {
+  background: #f2f3ef;
+}
+body main.seller-hub {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  min-height: 85vh;
+  gap: 0;
+  align-items: stretch;
+}
+.seller-work {
+  padding: clamp(14px, 3vw, 44px);
+  min-width: 0;
+}
+main .seller-menu,
+main .rail {
+  background: var(--rail);
+  color: white;
+  border: 0;
+  border-radius: 0;
+}
+main .seller-menu :is(a, form button, .seller-identity span) {
+  color: #d2d4d7;
+}
+main .seller-menu a:hover,
+main .seller-menu form button:hover {
+  background: #ffffff17;
+  color: white;
+}
+main :is(.rail-links, .seller-menu) a[aria-current],
+main .seller-heading .seller-post,
+main .sheet-title a[aria-current] {
+  background: var(--accent);
+  color: #16191a;
+}
+main .seller-menu :is(form, .seller-identity) {
+  border-color: #ffffff24;
+}
+main .seller-heading > div > span {
+  color: var(--sub);
+}
+main .seller-status {
+  background: var(--rail);
+  padding: 12px 16px;
+}
+.desk-heading,
+.theme-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.desk-heading,
+.seller-hub .seller-heading {
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+main .desk-heading h1 {
+  margin: 0;
+}
+main .theme-picker {
+  margin: 0 0 0 auto;
+  position: relative;
+  color: var(--ink);
+}
+.theme-picker svg {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+}
+main .theme-picker select {
+  min-height: 38px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 8px 8px 8px 34px;
+  font-size: 13px;
+  background: var(--surface);
+  color: inherit;
+}
+.dashboard-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 16px;
+  margin-bottom: 18px;
+  container-type: inline-size;
+}
+.dashboard-summary :is(.totals, .seller-metrics) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+main .dashboard-summary :is(.totals a, .seller-metrics > div) {
+  position: relative;
+  padding: 19px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+}
+main
+  :is(
+    .dashboard-summary .totals a,
+    .seller-metrics > div,
+    .sheet,
+    .console-bar,
+    .panel,
+    .seller-empty,
+    .seller-notices
+  ) {
+  background: var(--surface);
+  border-color: var(--edge);
+  color: var(--ink);
+  box-shadow: 0 3px 9px #18221704;
+}
+main .dashboard-summary :is(.seller-metrics svg, .totals i) {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  padding: 7px;
+  box-sizing: content-box;
+  border-radius: 9px;
+}
+.dashboard-summary .totals a > svg {
+  display: none;
+}
+main .dashboard-summary :is(.totals, .seller-metrics) span {
+  order: -1;
+  color: var(--sub);
+  margin: 0;
+  padding-right: 32px;
+  font-size: 13px;
+}
+main .dashboard-summary :is(.totals, .seller-metrics) strong {
+  color: var(--ink);
+  letter-spacing: -0.05em;
+  font-size: clamp(24px, 3cqi, 36px);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.spotlight {
+  background:
+    radial-gradient(ellipse at top right, var(--glow), transparent 72%),
+    var(--rail);
+  border: 1px solid #ffffff15;
+  border-radius: 16px;
+  color: white;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  min-height: 252px;
+  font-size: 14px;
+}
+.spotlight > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.spotlight > div:first-child svg,
+.spotlight p {
+  color: var(--accent);
+}
+.spotlight > strong {
+  font-size: 38px;
+  letter-spacing: -0.05em;
+  line-height: 1.3;
+}
+.spotlight small {
+  color: #d4d7d3;
+  font-size: 12px;
+}
+.spotlight ol {
+  margin: auto 0 0;
+  padding: 15px 0 0;
+}
+.spotlight li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 35% auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  line-height: 24px;
+}
+.spotlight li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spotlight li meter {
+  width: 100%;
+  margin: 0;
+  height: 12px;
+  accent-color: var(--accent);
+}
+.spotlight meter::-webkit-meter-bar {
+  background: #ffffff26;
+  border: 0;
+}
+.spotlight meter::-webkit-meter-optimum-value {
+  background: var(--accent);
+}
+.daily-bars {
+  display: flex;
+  gap: 1.5%;
+  margin: 20px 0 22px;
+  height: 84px;
+}
+.daily-bars div {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+.daily-bars svg {
+  width: 100%;
+  height: 100%;
+  fill: #ffffff66;
+  border-radius: 4px;
+  background: #ffffff08;
+}
+.daily-bars div:is(:hover, :last-child) svg {
+  fill: var(--accent);
+}
+.daily-bars small {
+  position: absolute;
+  left: 0;
+  top: 105%;
+  font-size: 10px;
+  white-space: nowrap;
+}
+main:is([data-theme="night"], [data-theme="teal"])
+  :is(.desk, .seller-work, .console-bar)
+  :is(
+    h1,
+    h2,
+    h3,
+    .legend,
+    .plot small,
+    .ring strong,
+    .distribution,
+    .task,
+    .console-bar a,
+    .seller-clicks,
+    .seller-empty p,
+    .sheet summary,
+    .sheet-title a:not([aria-current]),
+    .seller-work .spread a
+  ) {
+  color: var(--ink);
+}
+main:is([data-theme="night"], [data-theme="teal"])
+  :is(.task, .sheet-title div, .seller-clicks) {
+  background: var(--canvas);
+  border-color: var(--edge);
+}
+@media (max-width: 1050px) {
+  .dashboard-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .spotlight {
+    min-height: 225px;
+  }
+}
+@media (max-width: 650px) {
+  .seller-heading > div {
+    width: 100%;
+  }
+  .seller-heading .theme-picker {
+    margin: 0 auto 0 0;
+  }
+  .dashboard-summary :is(.totals, .seller-metrics) {
+    gap: 9px;
+  }
+  main .dashboard-summary :is(.totals a, .seller-metrics > div) {
+    padding: 12px;
+    gap: 5px;
+  }
+  main .dashboard-summary :is(.seller-metrics svg, .totals i) {
+    position: static;
+    order: -2;
+  }
+  main .dashboard-summary :is(.totals, .seller-metrics) span {
+    padding: 0;
+    font-size: 12px;
+  }
+  .daily-bars small {
+    font-size: 9px;
+  }
+  .spotlight {
+    padding: 16px;
+  }
+}
+
+body main.console,
+body main.seller-hub {
+  background: var(--canvas);
+  color: var(--ink);
+}
+main.seller-hub .seller-menu {
+  background: var(--rail);
+  border: none;
+  border-radius: 0;
+  color: white;
+}
+main.seller-hub .seller-status {
+  background: var(--rail);
+}
+body main .theme-picker #dashboard-theme {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--edge);
+  padding-left: 34px;
+}
+body main .spotlight > strong {
+  color: white;
+}
+main.console .task b {
+  background: var(--accent);
+  color: #17191a;
+}
+main:is([data-theme="night"], [data-theme="teal"])
+  :is(
+    .console-bar small,
+    .seller-ad h3 a,
+    .seller-ad p,
+    .seller-ad summary,
+    .seller-empty h2,
+    .seller-ad-top small,
+    .seller-work form.panel label,
+    .seller-work .spread h2,
+    .desk .panel label,
+    .desk .panel h2
+  ) {
+  color: var(--ink);
+}

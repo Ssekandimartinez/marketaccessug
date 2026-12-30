@@ -20,6 +20,7 @@
 } from "lucide-react";
 import { Form, type Child } from "./ui";
 import type { Row } from "./core";
+import { ThemePicker, Spotlight } from "./dashboard-theme";
 
 const icons: Record<string, LucideIcon> = {
   "": LayoutDashboard,
@@ -96,7 +97,7 @@ export function ConsoleLayout({
           </a>
         </div>
         <div className="desk">
-          <h1>{links[tab]}</h1>
+          <div className="desk-heading"><h1>{links[tab]}</h1><ThemePicker /></div>
           {children}
         </div>
       </div>
@@ -139,7 +140,11 @@ export function Overview({
   let offset = 0;
   return (
     <>
-      <div className="totals">
+      <div className="dashboard-summary">
+        <Spotlight title="New listings" caption={"Last " + period + " days"}
+          total={days.reduce((sum, d) => sum + Number(d.ads), 0)}
+          points={days.map(d => ({ label: d.label, count: Number(d.ads) }))} />
+        <div className="totals">
         {metrics.map(([key, label]) => {
           const Icon = icons[key];
           return (
@@ -153,6 +158,7 @@ export function Overview({
             </a>
           );
         })}
+      </div>
       </div>
       <div className="overview-grid">
         <section className="sheet">
