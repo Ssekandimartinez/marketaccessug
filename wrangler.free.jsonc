@@ -1,6 +1,7 @@
 {
   "name": "market-access-ug",
   "main": "src/worker.tsx",
+  "ai": { "binding": "AI" },
   "vars": { "CATALOG": true },
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public" },
