@@ -85,15 +85,22 @@ export async function action(s: State, a: string) {
       const deliver = c.env.LOCAL ? null : recoverySender(c.env, login);
       const token = random();
       if (r) {
+        const key = await digest(token);
         const [issued] = await q(
-          sql`insert into tokens select ${await digest(token)},${r.id}::uuid,'reset',now()+interval '15 minutes'
+          sql`insert into tokens select ${key},${r.id}::uuid,'reset',now()+interval '15 minutes'
               where not exists (select 1 from tokens where owner=${r.id} and purpose='reset'
                 and expires>now()+interval '14 minutes') returning owner`,
         );
         if (!issued) return "/forgot?sent=1";
         const link = url.origin + "/reset#" + token;
         if (c.env.LOCAL) console.log("Local reset link", link);
-        else c.executionCtx.waitUntil(deliver!(link));
+        else c.executionCtx.waitUntil(deliver!(link).then(async (accepted) => {
+          if (accepted) {
+            await log(r.id, "A password reset link was sent. If you did not request it, ignore the link.");
+          } else {
+            await q(sql`delete from tokens where key=${key} and owner=${r.id} and purpose='reset'`);
+          }
+        }));
       }
       return "/forgot?sent=1";
     }

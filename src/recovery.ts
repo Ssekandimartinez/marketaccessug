@@ -25,7 +25,7 @@ export function recoverySender(env: Env["Bindings"], login: string, smtp = sendG
     : "Phone recovery is unavailable. Please contact support.", 503);
   return async (link: string) => {
     // Accept only a single mailbox, never an address list or a display name.
-    if (useEmail && /[\x00-\x20\x7f<>,;:"\\()[\]]/.test(login)) return;
+    if (useEmail && /[\x00-\x20\x7f<>,;:"\\()[\]]/.test(login)) return false;
     const payload = useEmail ? {
       from: `Market Access UG <${from}>`,
       to: [login],
@@ -41,7 +41,7 @@ export function recoverySender(env: Env["Bindings"], login: string, smtp = sendG
     try {
       if (gmail && user && password && payload.text) {
         await smtp(user, password, login, payload.subject, payload.text);
-        return;
+        return true;
       }
       const response = await fetch(useEmail ? "https://api.resend.com/emails" : url!, {
         method: "POST",
@@ -53,8 +53,10 @@ export function recoverySender(env: Env["Bindings"], login: string, smtp = sendG
         body: JSON.stringify(payload),
       });
       if (!response.ok) console.error("Recovery delivery failed", response.status);
+      return response.ok;
     } catch {
       console.error("Recovery delivery request failed");
+      return false;
     }
   };
 }

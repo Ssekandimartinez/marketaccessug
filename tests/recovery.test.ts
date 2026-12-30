@@ -49,6 +49,17 @@ test("recovery sends one private email only to an eligible account", async (t) =
   const token = body.text.match(/https:\/\/example\.org\/reset#(\S+)/)?.[1];
   assert.ok(token);
   assert.equal((await pg.query("select owner from tokens where key=$1 and purpose='reset' and expires>now()", [await digest(token)])).rows.length, 1);
+  assert.equal((await pg.query("select * from notices")).rows.length, 1);
+  const failed = "failed@example.org";
+  await pg.query("insert into users(login,hash,name,kind) values($1,'disabled','Test','Individual')",[failed]);
+  send.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }));
+  assert.equal(await request(failed), "/forgot?sent=1");
+  await Promise.all(jobs);
+  assert.equal((await pg.query("select * from tokens")).rows.length, 1);
+  assert.equal((await pg.query("select * from notices")).rows.length, 1);
+  await request(failed);
+  await Promise.all(jobs);
+  assert.equal((await pg.query("select * from notices")).rows.length, 2);
   assert.throws(() => recoverySender(env, "256700000000"), /Phone recovery/);
   assert.throws(() => recoverySender({...env, RESEND_API_KEY: undefined}, login), /Email recovery/);
 });
