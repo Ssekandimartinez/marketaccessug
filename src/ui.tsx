@@ -444,7 +444,7 @@ export function Cards({
               src={r.demo ? demoImages(r)[0] : "/media/" + r.images[0]}
             />
             <div>
-              {r.demo ? <mark>{r.sponsored ? "Demo · Spotlight" : "Demo"}</mark> : r.sponsored && <mark>Spotlight</mark>}
+              {r.trial ? <mark>{"Test · " + r.trial}</mark> : r.demo ? <mark>{r.sponsored ? "Demo · Spotlight" : "Demo"}</mark> : r.sponsored && <mark>Spotlight</mark>}
               <h3>{r.demo && r.town ? r.title.split(" - " + r.town)[0] : r.title}</h3>
               <strong>{money(r.price)}</strong>
               {r.demo && !r.demoCategory && <em>{[r.condition !== "Not applicable" && r.condition, r.pricing].filter(Boolean).join(" · ")}</em>}
@@ -454,6 +454,8 @@ export function Cards({
               {!r.demo && <p>{r.name} <Verified r={r} /></p>}
             </div>
           </a>
+          {r.trial === "Business Plus" && r.visible && r.kind === "Business" &&
+            <a className="trial-business" href={profile(r)}>Visit {r.name} →</a>}
           {!r.demo && <ContactLinks r={r} />}
           {r.demo && !r.demoCategory && <DemoContact r={r} />}
           {r.demo && signedIn && !r.demoCategory ? (

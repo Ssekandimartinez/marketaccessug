@@ -879,3 +879,5 @@ main.testing-survey { max-width: 680px; margin: 32px auto; }
 .testing-survey label { display: grid; gap: 6px; min-width: 0; }
 .testing-survey :is(select,textarea) { width: 100%; min-width: 0; }
 .testing-survey button { background: #112D50; color: white; border-bottom: 3px solid #FF7500; }
+.trial-business { display: block; padding: 10px; color: white; background: #112D50; border-left: 4px solid #FF7500; }
+.trial-business:is(:hover,:focus-visible) { color: white; text-decoration: underline #058ED8; }

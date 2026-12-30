@@ -1,4 +1,5 @@
 import { guides } from "./footer";
+import { getCookie } from "hono/cookie";
 import { smsSettings } from "./recovery";
 import { type State, check } from "./core";
 import { Form, Field, Select, type Result } from "./ui";
@@ -63,6 +64,13 @@ export function info({ url, c }: State): Result {
   const recoveryPhone = gateway || smsSettings(c.env);
   const recoveryEmail = (c.env.GMAIL_USER && c.env.GMAIL_APP_PASSWORD) ||
     (c.env.RESEND_API_KEY && c.env.RECOVERY_FROM);
+  let pending = "";
+  if (page === "register" && p.has("verify")) {
+    try {
+      const value = JSON.parse(getCookie(c, "signup") || "null");
+      if (Array.isArray(value) && typeof value[1] === "string") pending = value[1];
+    } catch { /* Start a fresh challenge for invalid cookies. */ }
+  }
   return {
     title,
     body: (
@@ -70,15 +78,30 @@ export function info({ url, c }: State): Result {
         <section className="panel">
           <h1>{page === "login" ? "Welcome back" : page === "register" ? "Create your account" : title}</h1>
           {page === "login" && <p>Log in to manage your ads, messages and saved listings.</p>}
-          {page === "register" && (
+          {page === "register" && !pending && (
+            <Form a="signup-code">
+              <input type="hidden" name="next" value={p.get("next") || ""} />
+              <p>Verify your contact details before creating an account. We’ll send an eight-digit code that expires in 10 minutes.</p>
+              {c.env.LOCAL || (smsSettings(c.env) && recoveryEmail) ? login :
+                recoveryEmail ? <><Field k="login" label="Email address" type="email" max={254} />
+                  <small>New accounts currently require email. Existing phone accounts can still sign in.</small></> :
+                smsSettings(c.env) ? <Field k="login" label="Ugandan phone number" max={13} /> : <p>Registration is temporarily unavailable. <a href="/contact">Contact support</a></p>}
+              {(c.env.LOCAL || smsSettings(c.env) || recoveryEmail) && <button>Send signup code</button>}
+              <a href="/login">Already registered? Login</a>
+            </Form>
+          )}
+          {page === "register" && pending && (
             <Form a="register">
+              <p>Enter the code for {pending}. {c.env.LOCAL && "Local test code 12345678"}</p>
+              <input type="hidden" name="login" value={pending} />
+              <label>Verification code<input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} /></label>
+              <a href={"/register?next=" + encodeURIComponent(p.get("next") || "")}>Request another code or change contact</a>
               <input type="hidden" name="next" value={p.get("next") || ""} />
               <Field
                 k="name"
                 label="Full name or public business name"
                 max={80}
               />
-              {login}
               <Password />
               <Select
                 k="kind"

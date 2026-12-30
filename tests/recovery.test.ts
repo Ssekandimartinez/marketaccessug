@@ -5,6 +5,21 @@ import { action } from "../src/actions";
 import { digest, type C } from "../src/core";
 import { recoverySender } from "../src/recovery";
 
+test("signup sends a verification code without a reset link", async (t) => {
+  const env = { DATABASE_URL: "", MEDIA: {} as C["env"]["MEDIA"],
+    EGOSMS_USERNAME: "test", EGOSMS_PASSWORD: "dummy", GMAIL_USER: "test@example.org", GMAIL_APP_PASSWORD: "dummy" };
+  const send = t.mock.method(globalThis, "fetch", async (_url: string, _init: RequestInit) =>
+    Response.json({ Status: "OK" }));
+  assert.ok(await recoverySender(env, "0700000000", undefined, true)("01234567"));
+  assert.match(JSON.parse(String(send.mock.calls[0].arguments[1]?.body)).msgdata[0].message, /signup code: 01234567/);
+  assert.ok(await recoverySender(env, "buyer@example.org", async (_user, _password, to, subject, body) => {
+    assert.equal(to, "buyer@example.org");
+    assert.match(subject, /Verify/);
+    assert.match(body, /01234567/);
+    assert.doesNotMatch(body, /reset/i);
+  }, true)("01234567"));
+});
+
 test("EgoSMS uses one local account number and never retries through another provider", async (t) => {
   const env = { DATABASE_URL: "", MEDIA: {} as C["env"]["MEDIA"],
     EGOSMS_USERNAME: "test-user", EGOSMS_PASSWORD: "dummy",

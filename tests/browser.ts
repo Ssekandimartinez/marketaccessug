@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
@@ -10,7 +11,9 @@ const site = new Hono()
   .use("*", serveStatic({ root: "./public" }))
   .all("*", (c) => app.fetch(c.req.raw, bindings));
 const server = serve({ fetch: site.fetch, hostname: "127.0.0.1", port: 4187 });
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.TEST_BROWSER ? { channel: process.env.TEST_BROWSER } :
+  !existsSync(chromium.executablePath()) && existsSync("C:/Program Files/Google/Chrome/Application/chrome.exe")
+    ? { channel: "chrome" } : {});
 try {
   const page = await browser.newPage({ baseURL: "http://127.0.0.1:4187" });
   const errors: string[] = [];
@@ -55,16 +58,28 @@ try {
     await fill("login", "browser@example.org");
     await fill("password", "browser pass 123");
   };
-  await login();
+  await fill("login", "browser@example.org");
+  await page.getByRole("button", { name: "Send signup code" }).click();
+  await fill("code", "12345678");
+  await fill("password", "browser pass 123");
   await fill("name", "Browser test");
   await fill("confirm", "browser pass 123");
   await page.check("[name=consent]");
-  await page.click("main button");
+  await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/login*");
   await login();
-  await page.click("main button");
+  await page.locator('form[action="/api/login"] button:not([type=button])').click();
   await page.waitForURL("**/dashboard");
   await fits();
+  await page.goto("/survey?sent=1");
+  await page.selectOption("[name=audience]", "Buyer");
+  await page.selectOption("[name=task]", "Finding a product");
+  await page.selectOption("[name=outcome]", "Yes");
+  await page.selectOption("[name=ease]", "4");
+  await page.getByRole("button", { name: "Send feedback" }).click();
+  await page.getByText("Your feedback has been recorded.").waitFor();
+  await page.reload();
+  await page.locator("[name=audience]").waitFor();
   await page.goto("/post");
   await fits();
   await fill("title", "Item test");

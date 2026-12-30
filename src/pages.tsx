@@ -1,6 +1,8 @@
 import {Storefront} from "./seller";
 import { reviews } from "./reviews";
 import { Survey } from "./survey";
+import { promotions } from "./promotions";
+import { getCookie, deleteCookie } from "hono/cookie";
 import { demoProfile } from "./demo-sellers";
 import { inbox } from "./inbox";
 import { ListingDetail } from "./listing";
@@ -9,6 +11,7 @@ import { sql } from "drizzle-orm";
 import { Menu, UserRound, Heart, X, CircleCheck, Search } from "lucide-react";
 import {
   type State,
+  digest,
   type Row,
   check,
   uuid,
@@ -195,7 +198,15 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     p = url.searchParams,
     [, route, id, sub] = path.split("/");
   if (route === "inbox") return inbox(s, id, sub);
-  if (path === "/survey") return { title: "Testing survey", body: <Survey sent={p.get("sent") === "1"} /> };
+  if (path === "/packages" || path === "/advertising")
+    return { title: "Promotion packages", body: <main className="narrow"><h1>Promotion packages</h1>{await promotions(s)}</main> };
+  if (path === "/survey") {
+    const receipt = getCookie(s.c, "survey-receipt");
+    const sent = receipt && (await q(sql`delete from tokens where key=${await digest(receipt)}
+      and purpose='survey' and expires>now() returning key`)).length > 0;
+    if (receipt) deleteCookie(s.c, "survey-receipt", { path: "/survey" });
+    return { title: "Testing survey", body: <Survey sent={!!sent} /> };
+  }
   const catalog = !!s.c.env.CATALOG;
   const source = catalog ? sql`preview_listings` : sql`live`;
   if (route === "demo-seller" && catalog) return demoProfile(s,id);
@@ -263,6 +274,13 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
         sql`select * from ${source} order by published desc,id limit ${catalog ? 36 : 12}`,
       );
     const [settings] = await q(sql`select * from settings`);
+    if (settings.demo) {
+      const trials = await q(sql`select l.*,t.plan as trial,u.visible from trial_promotions t
+        join live l on l.id=t.ad join users u on u.id=l.owner where t.ends>now()
+        order by random() limit 4`);
+      featured.unshift(...trials);
+      featured.splice(4);
+    }
     const total = catalog && settings.demo
       ? Number((await q(sql`select count(*) as n from ${source}`))[0].n)
       : 0;
@@ -286,7 +304,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
             </a>
             {featured.length > 0 && (
               <section className="showcase">
-                <Head href="/post" label="Place your ad here">
+                <Head href="/packages" label="Place your ad here">
                   In the spotlight
                 </Head>
                 <Cards signedIn={!!user} rows={featured} />
@@ -486,13 +504,24 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     12;
   if (route === "businesses") {
     const rows = await profiles(13, offset);
+    const demos = catalog ? await q(sql`select * from demo_sellers where (select demo from settings where id=1)
+      order by id limit 13 offset ${offset}`) : [];
     return {
       title: "Businesses and sellers",
       body: (
         <main className="seller-directory">
           <h1>Businesses and sellers</h1>
-          <Sellers rows={rows.slice(0, 12)} />
-          <Pager p={p} more={rows.length > 12} />
+          {(rows.length > 0 || !demos.length) && <Sellers rows={rows.slice(0, 12)} />}
+          {demos.length > 0 && <>
+            <h2>Demo sellers</h2>
+            <p>Practice messaging and reviewing these fictional sellers. Feedback stays separate from real profiles.</p>
+            <div className="demo-directory">
+              {demos.slice(0,12).map(d => <a key={d.id} href={"/demo-seller/" + d.id}>
+                <b>{d.name}</b><small>Demo · {d.kind} · {d.town}</small>
+              </a>)}
+            </div>
+          </>}
+          <Pager p={p} more={rows.length > 12 || demos.length > 12} />
         </main>
       ),
     };

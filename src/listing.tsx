@@ -356,6 +356,7 @@ export function ListingDetail(props: Props) {
             </div>
             {(seller || r.phone) && <Contact r={r} />}
             {r.visible && !seller && <a href={profile(r) + "#reviews"}>Seller reviews</a>}
+            {seller && <a href={"/demo-seller/" + seller.seed % 132 + "#reviews"}>Demo seller reviews</a>}
             {seller ? (
               <Message r={r} action="Start WhatsApp chat" />
             ) : (

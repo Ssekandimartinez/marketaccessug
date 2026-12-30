@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { historyPanel } from "./promotions";
 import {
   type State,
   type Row,
@@ -198,12 +199,7 @@ export async function admin(s: State, tab = ""): Promise<Result> {
       parts.push(<Category r={r} />);
   }
   if (tab === "promotions")
-    parts.push(
-      <p>
-        Paid placement disabled. Sponsored placements cannot be purchased or
-        activated.
-      </p>,
-    );
+    parts.push(await historyPanel(s));
   if (full && s.c.env.CATALOG && ["", "listings", "demos", "settings"].includes(tab)) {
     const [stats] = await q(sql`select count(*)::int as total, count(*) filter(where hidden)::int as hidden,
       (select demo from settings where id=1) as enabled from preview_samples`);

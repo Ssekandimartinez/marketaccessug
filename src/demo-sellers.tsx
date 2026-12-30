@@ -1,4 +1,5 @@
 import { Storefront } from "./seller";
+import { reviews } from "./reviews";
 import { sql } from "drizzle-orm";
 import { check, loginRequired, uuid, type State } from "./core";
 import { Cards, Form, Pager, type Result } from "./ui";
@@ -19,9 +20,11 @@ export async function demoProfile(s: State, key: string): Promise<Result> {
     body: (
       <main className="seller-page">
         <Storefront r={seller} demo />
+        <a href="#reviews">Review this demo seller</a>
         <h2>Demo listings</h2>
         <Cards rows={rows.slice(0, 12)} signedIn={!!s.user} />
         <Pager p={p} more={rows.length > 12} />
+        {await reviews(s, String(seller.id), true)}
       </main>
     ),
   };

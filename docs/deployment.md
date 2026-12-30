@@ -13,7 +13,11 @@ The hosted database uses migrations 001 through 004 and the market_runtime role 
 
 Run `node_modules/.bin/wrangler deploy --config wrangler.free.jsonc --dry-run` to check a release. For an authorized update, authenticate to the correct account and omit --dry-run. Verify HTTPS, registration, login and private image access after propagation.
 
-Recovery delivery, registration ownership verification and administrator selection remain outstanding. Confirm the owner's user ID independently before granting administrator privileges.
+For the hosted catalog, apply migrations 005 through 011 in order after provisioning the preview data and runtime role. Skip migrations already applied. Migrations 008 and 009 store public reviews and private testing feedback. Migration 010 keeps demo reviews separate. Migration 011 stores simulated promotions. Deploy the Worker after the tables and grants are in place.
+
+New accounts require an eight-digit code sent to the login address or number. Gmail or Resend enables email signup. Phone signup requires a configured SMS provider. Password reset webhooks are excluded from signup. Test delivery using an account you control. Existing accounts keep their sign-in method. Local development uses a test code displayed on the registration form.
+
+With demo mode on, the Promotions dashboard offers test checkout for active ads. No payments are accepted. Turning demo mode off hides trial placements and closes checkout. Confirm the owner's user ID independently before granting administrator privileges.
 
 ### Demo catalog
 

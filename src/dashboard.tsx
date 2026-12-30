@@ -1,3 +1,4 @@
+import { historyPanel, promotions } from "./promotions";
 import { sql } from "drizzle-orm";
 import {
   type State,
@@ -401,12 +402,7 @@ export async function dashboard(
       );
   }
   if (tab === "promotions")
-    parts.push(
-      <p>
-        Featured ads and business promotions are closed. Standard ads are free.
-        Promoted placements will carry a Sponsored label.
-      </p>,
-    );
+    parts.push(await historyPanel(s, u), await promotions(s, u));
   if (tab === "profile")
     parts.push(
       <Form a="profile" cls="panel">

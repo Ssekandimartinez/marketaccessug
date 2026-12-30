@@ -47,7 +47,7 @@ const topics = [
   [
     "Register",
     "/register",
-    "Choose Register, fill in the account form, accept the terms and sign in after registration.",
+    "Choose Register, request a signup code and enter it within ten minutes. Complete the account form, accept the terms and sign in.",
     "signup join create account sign up",
   ],
   [

@@ -4,11 +4,13 @@ import { local } from "../src/local";
 import app from "../src/worker";
 import sharp from "sharp";
 import { digest } from "../src/core";
+import { readFile } from "node:fs/promises";
 test("marketplace integration", async () => {
   const { pg, bindings } = await local(".work/test-" + crypto.randomUUID());
   const sql = async (query: string, params: any[] = []) =>
     (await pg.query<any>(query, params)).rows;
   let cookie = "";
+  const clients = new Map<string, number>();
   const origin = "http://localhost";
   async function req(
     path: string,
@@ -16,11 +18,14 @@ test("marketplace integration", async () => {
     code = fields ? 303 : 200,
   ) {
     const raw = fields instanceof Uint8Array;
+    // Model separate browsers so the buyer, seller and admin don't share an IP quota.
+    if (!clients.has(cookie)) clients.set(cookie, clients.size + 1);
     const r = await app.request(
       origin + path,
       {
         headers: {
           origin,
+          "cf-connecting-ip": "192.0.2." + clients.get(cookie),
           cookie,
           "Content-Type": raw
             ? "image/webp"
@@ -48,7 +53,8 @@ test("marketplace integration", async () => {
     await req("/api/survey", { ...survey, ease: "6" }, 400);
     await req("/api/survey", survey);
     await req("/api/survey", { ...survey, audience: "Seller", ease: "5", feedback: "" });
-    assert.match(await req("/survey?sent=1"), /feedback has been recorded/);
+    assert.match(await req("/survey"), /feedback has been recorded/);
+    assert.doesNotMatch(await req("/survey?sent=1"), /feedback has been recorded/);
     await req("/nonexistent-page", undefined, 404);
     for (const path of [
       "/",
@@ -93,7 +99,13 @@ test("marketplace integration", async () => {
       consent: "on",
       role: "super",
     };
-    await req("/api/register", account);
+    const register = async (login: string) => {
+      await req("/api/signup-code", { login });
+      await req("/api/register", { ...account, login, code: "00000000" }, 400);
+      await req("/api/register", { ...account, login, code: "12345678" });
+    };
+    await req("/api/register", account, 400);
+    await register(login);
     await req("/api/login", credentials);
     const seller = cookie;
     const [u] = await sql("select * from users");
@@ -154,9 +166,20 @@ test("marketplace integration", async () => {
     await req("/api/save", ad);
     await req("/api/status", { id, status: "Active" }, 400);
     await req("/listing/" + id, undefined, 404);
-    await req("/api/register", { ...account, login: "other@example.org" });
+    await register("other@example.org");
     await req("/api/login", { ...credentials, login: "other@example.org" });
     const admin = cookie;
+    await pg.exec("create table preview_samples(id uuid primary key, demo boolean, published timestamptz); create view preview_listings as select * from preview_samples");
+    for (const version of ["006", "007"])
+      await pg.exec((await readFile("db/" + version + ".sql", "utf8")).split("grant select")[0]);
+    Object.assign(bindings, { CATALOG: true });
+    assert.match(await req("/businesses"), /Demo sellers/);
+    await req("/api/review", { ...review, id: "0" });
+    assert.match(await req("/demo-seller/0"), /Prompt delivery/);
+    assert.doesNotMatch(await req("/seller/" + u.id), /Prompt delivery/);
+    await req("/api/delete-review", { id: "0", author: (await sql("select author from demo_reviews"))[0].author });
+    assert.match(await req("/demo-seller/0"), /No reviews yet/);
+    Object.assign(bindings, { CATALOG: false });
     await req("/api/review", { ...review, rating: "0" }, 400);
     await req("/api/review", review);
     assert.match(await req("/seller/" + u.id), /Prompt delivery/);
@@ -200,6 +223,22 @@ test("marketplace integration", async () => {
     await req("/api/save", ad);
     cookie = admin;
     await moderate("Active");
+    const checkout = { id, plan: "Spotlight", confirm: "on" };
+    await req("/api/trial-promotion", checkout, 400);
+    cookie = seller;
+    await req("/api/trial-promotion", { ...checkout, plan: "Business Plus" }, 400);
+    await req("/api/trial-promotion", checkout);
+    await req("/api/trial-promotion", checkout, 400);
+    assert.match(await req("/"), /Test · Spotlight/);
+    assert.match(await req("/dashboard/promotions"), /No charge/);
+    await req("/api/stop-promotion", { id });
+    assert.doesNotMatch(await req("/"), /Test · Spotlight/);
+    await sql("update users set kind='Business' where id=$1", [u.id]);
+    await req("/api/trial-promotion", { ...checkout, plan: "Business Plus" });
+    assert.match(await req("/"), /trial-business/);
+    await req("/api/stop-promotion", { id });
+    await sql("update users set kind='Individual' where id=$1", [u.id]);
+    cookie = admin;
     assert.equal(
       (await sql("select expires=published+interval '30 days' ok from ads"))[0]
         .ok,
@@ -223,7 +262,7 @@ test("marketplace integration", async () => {
     cookie = "";
     await req(thread,undefined,302);
     await req("/api/send-message",msg,401);
-    await req("/api/register",{...account,login:"third@example.org"});
+    await register("third@example.org");
     await req("/api/login",{...credentials,login:"third@example.org"});
     await req(thread,undefined,404);
     await req("/api/send-message",msg,404);
@@ -356,7 +395,7 @@ test("marketplace integration", async () => {
     await req("/api/login", credentials);
     await sql("update tokens set expires=now()");
     await req("/dashboard", undefined, 302);
-    for (let i = 0; i < 9; i++) await req("/api/support", {}, 400);
+    for (let i = 0; i < 10; i++) await req("/api/support", {}, 400);
     await req("/api/support", {}, 429);
   } finally {
     await pg.close();

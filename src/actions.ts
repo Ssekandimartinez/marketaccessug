@@ -1,7 +1,8 @@
 import { sql, type SQL } from "drizzle-orm";
 import { recoverySender } from "./recovery";
 import { audiences, tasks, outcomes } from "./survey";
-import { setCookie, deleteCookie } from "hono/cookie";
+import { plans } from "./promotions";
+import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import {
   type State,
   check,
@@ -59,6 +60,25 @@ export async function action(s: State, a: string) {
   };
   const log = async (owner: string, msg: string) =>
     q(sql`insert into notices(owner,message) values(${owner},${msg})`);
+  if (a === "signup-code") {
+    const login = normalize(field("login", 254));
+    check(email(login) || phone(login), "Use a valid email address or Ugandan phone number.");
+    const [rate] = await q(sql`insert into limits values(${await digest("signup:" + login)},1,now()+interval '10 minutes')
+      on conflict(key) do update set n=case when limits.expires<=now() then 1 else limits.n+1 end,
+      expires=case when limits.expires<=now() then now()+interval '10 minutes' else limits.expires end returning n`);
+    check(rate.n <= 3, "Please wait ten minutes before requesting another code.", 429);
+    const nonce = random();
+    const code = c.env.LOCAL ? "12345678" : String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000000).padStart(8, "0");
+    if (!c.env.LOCAL) {
+      const send = recoverySender(c.env, login, undefined, true);
+      check(await send(code), "Could not send a signup code. Please try again later.", 503);
+    }
+    await q(sql`with expired as (delete from tokens where purpose in ('signup','survey') and expires<=now())
+      insert into tokens(key,purpose,expires) values(${await digest(JSON.stringify([nonce, login, code]))},'signup',now()+interval '10 minutes')`);
+    setCookie(c, "signup", JSON.stringify([nonce, login]), { path: "/", httpOnly: true,
+      secure: !c.env.LOCAL, sameSite: "Lax", maxAge: 600 });
+    return "/register?verify=1&next=" + encodeURIComponent(opt("next", 1500));
+  }
   if (a === "register" || a === "login" || a === "forgot") {
     const login = normalize(field("login", 254));
     check(
@@ -71,9 +91,15 @@ export async function action(s: State, a: string) {
         ["Individual", "Business"].includes(kind) && on("consent"),
         "Choose an account type and accept the terms.",
       );
-      const [r] = await q(
-        sql`insert into users(login,hash,name,kind) values(${login},${await pass()},${field("name", 80)},${kind}) on conflict do nothing returning id`,
-      );
+      const nonce = getCookie(c, "signup")?.match(/^\["([a-f0-9]{64})",/)?.[1];
+      check(nonce, "Request a new signup code first.");
+      const key = await digest(JSON.stringify([nonce, login, field("code", 8)]));
+      const [valid] = await q(sql`select 1 from tokens where key=${key} and purpose='signup' and expires>now()`);
+      check(valid, "Incorrect or expired code. Go back to try again or request another code.");
+      const [r] = await q(sql`with verified as (delete from tokens where key=${key} and purpose='signup' and expires>now() returning key)
+        insert into users(login,hash,name,kind) select ${login},${await pass()},${field("name", 80)},${kind} from verified
+        on conflict do nothing returning id`);
+      deleteCookie(c, "signup", { path: "/" });
       check(r, "Unable to register. Try signing in or recovering access.");
       await log(r.id, "Account created");
       const next = opt("next", 1500);
@@ -125,7 +151,7 @@ export async function action(s: State, a: string) {
     });
     await log(r.id, "Signed in");
     const next = opt("next", 1500);
-    if (/^\/(seller|business)\/[0-9a-f-]{36}#reviews$/.test(next)) return next;
+    if (/^\/(seller|business)\/[0-9a-f-]{36}#reviews$/.test(next) || /^\/demo-seller\/\d{1,3}#reviews$/.test(next)) return next;
     return /^\/inbox(?:\/[0-9a-f-]{36})?$/.test(next) || next === "/post" || next?.startsWith("/post?") ? next : "/dashboard";
   }
   function fieldRaw(k: string) {
@@ -152,9 +178,14 @@ export async function action(s: State, a: string) {
     const audience = field("audience"), task = field("task"), outcome = field("outcome"), ease = field("ease", 1);
     check(audiences.includes(audience) && tasks.includes(task) && outcomes.includes(outcome) && /^[1-5]$/.test(ease),
       "Choose a valid answer for each survey question.");
-    await q(sql`insert into survey_responses(audience, task, outcome, ease, feedback)
-      values(${audience}, ${task}, ${outcome}, ${Number(ease)}, ${opt("feedback", 1500)})`);
-    return "/survey?sent=1";
+    const receipt = random();
+    await q(sql`with expired as (delete from tokens where purpose='survey' and expires<=now()),
+      response as (insert into survey_responses(audience, task, outcome, ease, feedback)
+      values(${audience}, ${task}, ${outcome}, ${Number(ease)}, ${opt("feedback", 1500)}) returning id)
+      insert into tokens(key,purpose,expires) select ${await digest(receipt)},'survey',now()+interval '2 minutes' from response`);
+    setCookie(c, "survey-receipt", receipt, { path: "/survey", httpOnly: true,
+      secure: !c.env.LOCAL, sameSite: "Lax", maxAge: 120 });
+    return "/survey";
   }
   if (a === "report" || a === "event") {
     check(uuid(id));
@@ -254,23 +285,48 @@ export async function action(s: State, a: string) {
     );
     return "/dashboard/profile?saved=1";
   }
-  check(uuid(id) || a === "category" || a === "demo", "Invalid reference.");
+  const demoReview = c.env.CATALOG && /^(0|[1-9]\d{0,2})$/.test(id) && (a === "review" || a === "delete-review");
+  if (a === "trial-promotion") {
+    const plan = plans.find(p => p.name === field("plan"));
+    check(plan && on("confirm") && uuid(id), "Choose a package and confirm the test checkout.");
+    const [trial] = await q(sql`insert into trial_promotions(owner,ad,plan,price,ends)
+      select l.owner,l.id,${plan.name},${plan.price},least(l.expires,now()+${plan.days}::int*interval '1 day')
+      from live l join users u on u.id=l.owner where l.id=${id} and l.owner=${owner}
+      and (select demo from settings where id=1)
+      and (${plan.name} <> 'Business Plus' or (u.kind='Business' and u.visible))
+      on conflict(owner,ad) do update set plan=excluded.plan,price=excluded.price,started=now(),ends=excluded.ends
+      where trial_promotions.ends<=now() returning ad`);
+    check(trial, "This listing or package is unavailable or already promoted.");
+    return "/dashboard/promotions";
+  }
+  if (a === "stop-promotion") {
+    check(uuid(id));
+    const [ended] = await q(sql`update trial_promotions set ends=now() where ad=${id} and ends>now()
+      and (owner=${owner} or ${u.role === "super"}) returning ad`);
+    check(ended, "No matching promotion.", 403);
+    return u.role === "super" && on("admin") ? "/admin/promotions" : "/dashboard/promotions";
+  }
+  check(uuid(id) || demoReview || a === "category" || a === "demo", "Invalid reference.");
   if (a === "review" || a === "delete-review") {
-    const [seller] = await q(sql`select kind from users where id=${id} and visible and not blocked`);
+    const table = demoReview ? sql`demo_reviews` : sql`seller_reviews`;
+    const [seller] = await q(demoReview ? sql`select kind from demo_sellers where id=${id}
+      and (select demo from settings where id=1)` : sql`select kind from users where id=${id} and visible and not blocked`);
     check(seller, "Seller unavailable.", 404);
     if (a === "delete-review") {
       const author = field("author");
       check(uuid(author) && (author === owner || mod(u)), "Cannot remove this review.", 403);
-      await q(sql`delete from seller_reviews where seller=${id} and author=${author}`);
+      await q(sql`delete from ${table} where seller=${id} and author=${author}`);
     } else {
       check(id.toLowerCase() !== owner, "You cannot review yourself.", 403);
       const rating = field("rating", 1);
       check(/^[1-5]$/.test(rating), "Choose a rating from 1 to 5.");
-      await q(sql`insert into seller_reviews(seller,author,rating,feedback)
+      if (demoReview) check(!(await q(sql`select 1 from demo_access where seller=${id} and account=${owner}`)).length, "You cannot review yourself.", 403);
+      await q(sql`insert into ${table}(seller,author,rating,feedback)
         values(${id},${owner},${Number(rating)},${field("feedback", 1000)})
         on conflict(seller,author) do update set rating=excluded.rating,
           feedback=excluded.feedback, updated=now()`);
     }
+    if (demoReview) return "/demo-seller/" + id + "#reviews";
     return (seller.kind === "Business" ? "/business/" : "/seller/") + id.toLowerCase() + "#reviews";
   }
   if (a === "demo-favorite" && c.env.CATALOG) {

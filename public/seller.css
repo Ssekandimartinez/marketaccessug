@@ -576,6 +576,21 @@
 #reviews summary, #reviews a { cursor: pointer; font-weight: 700; text-decoration: underline #058ED8; }
 #reviews article { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
 #reviews article p { white-space: pre-wrap; }
+.demo-directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+.demo-directory a {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid #058ED8;
+  border-radius: 12px;
+  color: inherit;
+}
+.demo-directory a:is(:hover, :focus-visible) { border-color: #FF7500; }
 #reviews form { display: grid; gap: 12px; max-width: 580px; margin-top: 14px; }
 #reviews :is(textarea, select) { display: block; width: 100%; margin-top: 6px; }
 #reviews button { justify-self: start; background: #112D50; color: white; }

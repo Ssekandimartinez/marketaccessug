@@ -12,9 +12,8 @@ export function smsSettings(env: Env["Bindings"]) {
   return { provider: "at" as const, username, apiKey, from: env.AT_SENDER_ID?.trim() };
 }
 
-async function sendSms(settings: NonNullable<ReturnType<typeof smsSettings>>, login: string, link: string) {
+async function sendSms(settings: NonNullable<ReturnType<typeof smsSettings>>, login: string, message: string) {
   const number = normalize(login);
-  const message = `Market Access UG: Password reset (15 min). Never share. ${link}`;
   if (settings.provider === "egosms") {
     const response = await fetch("https://comms.egosms.co/api/v1/json/", {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(12000),
@@ -64,15 +63,15 @@ async function sendGmail(username: string, password: string, to: string, subject
   }, { from: { name: "Market Access UG", email: username }, to, subject, text });
 }
 
-export function recoverySender(env: Env["Bindings"], login: string, smtp = sendGmail) {
+export function recoverySender(env: Env["Bindings"], login: string, smtp = sendGmail, signup = false) {
   const { RESEND_API_KEY: key, RECOVERY_FROM: from, RECOVERY_URL: url, RECOVERY_TOKEN: token } = env;
   const user = env.GMAIL_USER;
   const password = env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
   const gmail = email(login) && user && password;
   const useEmail = gmail || (email(login) && key && from);
-  const webhook = url?.startsWith("https://") && token;
+  const webhook = !signup && url?.startsWith("https://") && token;
   const sms = phone(login) && smsSettings(env);
-  check(sms || useEmail || webhook, email(login)
+  check(sms || useEmail || webhook, signup ? "Verification is unavailable for this contact method. Try another or contact support." : email(login)
     ? "Email recovery is unavailable. Contact support."
     : "Phone recovery is unavailable. Please contact support.", 503);
   return async (link: string) => {
@@ -81,8 +80,8 @@ export function recoverySender(env: Env["Bindings"], login: string, smtp = sendG
     const payload = useEmail ? {
       from: `Market Access UG <${from}>`,
       to: [login],
-      subject: "Reset your Market Access UG password",
-      text: [
+      subject: signup ? "Verify your Market Access UG account" : "Reset your Market Access UG password",
+      text: signup ? `Your Market Access UG signup code is ${link}. It expires in 10 minutes. Never share it. If you did not request it, ignore this message.` : [
         "We received a request to reset your Market Access UG password.",
         "Use this link within 15 minutes to choose a new password:",
         link,
@@ -91,7 +90,9 @@ export function recoverySender(env: Env["Bindings"], login: string, smtp = sendG
       ].join("\n\n"),
     } : { login, link };
     try {
-      if (sms) return await sendSms(sms, login, link);
+      if (sms) return await sendSms(sms, login, signup
+        ? `Market Access UG signup code: ${link}. Expires in 10 min. Never share it.`
+        : `Market Access UG: Password reset (15 min). Never share. ${link}`);
       if (gmail && user && password && payload.text) {
         await smtp(user, password, login, payload.subject, payload.text);
         return true;

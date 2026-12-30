@@ -2,14 +2,16 @@ import { sql } from "drizzle-orm";
 import { mod, type State } from "./core";
 import { date, Form } from "./ui";
 
-export async function reviews({ q, url, user }: State, seller: string) {
+export async function reviews({ q, url, user }: State, seller: string, demo = false) {
+  const table = demo ? sql`demo_reviews` : sql`seller_reviews`;
+  const own = demo && user ? (await q(sql`select 1 from demo_access where seller=${seller} and account=${user.id}`)).length > 0 : user?.id === seller;
   const page = Math.max(1, Math.min(100000, Math.floor(Number(url.searchParams.get("reviews"))) || 1));
-  const visible = sql`from seller_reviews r join users u on u.id=r.author
+  const visible = sql`from ${table} r join users u on u.id=r.author
     where r.seller=${seller} and not u.blocked`;
   const [[stats], rows, [mine]] = await Promise.all([
     q(sql`select count(*)::int as total, round(avg(rating),1) as average ${visible}`),
     q(sql`select r.*, u.name ${visible} order by r.updated desc, r.author limit 10 offset ${(page-1)*10}`),
-    user ? q(sql`select rating,feedback from seller_reviews where seller=${seller} and author=${user.id}`) : [],
+    user ? q(sql`select rating,feedback from ${table} where seller=${seller} and author=${user.id}`) : [],
   ]);
   const remove = (author: string) => (
     <Form a="delete-review" id={seller}>
@@ -19,11 +21,11 @@ export async function reviews({ q, url, user }: State, seller: string) {
   );
   return (
     <section id="reviews">
-      <h2>Seller reviews</h2>
+      <h2>{demo ? "Demo seller reviews" : "Seller reviews"}</h2>
       <strong>{stats.total ? <><span aria-hidden="true">★</span> {stats.average} / 5 · {stats.total} {stats.total === 1 ? "review" : "reviews"}</> : "No reviews yet"}</strong>
       <p>Community feedback. Purchases are not verified.</p>
       {!user ? <a href={"/login?next=" + encodeURIComponent(url.pathname + "#reviews")}>Log in to review this seller</a>
-        : user.id !== seller && (
+        : !own && (
           <details>
             <summary>{mine ? "Edit your review" : "Write a review"}</summary>
             <Form a="review" id={seller}>
