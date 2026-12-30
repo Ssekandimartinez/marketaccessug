@@ -278,7 +278,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
                 </span>
                 <em>Post an ad</em>
               </div>
-              <img src="/catalog/shopping.webp" alt="" />
+              <img src="/catalog/seller-phone.webp" alt="" />
             </a>
             {featured.length > 0 && (
               <section className="showcase">
