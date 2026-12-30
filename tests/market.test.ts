@@ -43,6 +43,12 @@ test("marketplace integration", async () => {
   }
   try {
     await req("/about");
+    assert.match(await req("/survey"), /How easy was it/);
+    const survey = { audience: "Buyer", task: "Finding a product", outcome: "Partly", ease: "3", feedback: "Improve filters" };
+    await req("/api/survey", { ...survey, ease: "6" }, 400);
+    await req("/api/survey", survey);
+    await req("/api/survey", { ...survey, audience: "Seller", ease: "5", feedback: "" });
+    assert.match(await req("/survey?sent=1"), /feedback has been recorded/);
     await req("/nonexistent-page", undefined, 404);
     for (const path of [
       "/",
@@ -169,6 +175,7 @@ test("marketplace integration", async () => {
     const role = async (r: string) =>
       sql("update users set role=$1 where id!=$2", [r, u.id]);
     await role("support");
+    await req("/admin/survey", undefined, 403);
     await req("/admin/support");
     await req("/admin/listings", undefined, 403);
     await role("moderator");
@@ -241,6 +248,9 @@ test("marketplace integration", async () => {
     await req("/api/report-status", { id: report.id, status: "Under Review" });
     await req("/api/report-status", { id: report.id, status: "Action Taken" });
     await role("super");
+    const results = await req("/admin/survey");
+    assert.match(results, /Improve filters/);
+    assert.match(results, /4\.0\/5/);
     for (const page of [
       "",
       "/listings",

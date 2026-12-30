@@ -80,6 +80,7 @@ export async function admin(s: State, tab = ""): Promise<Result> {
       promotions: "Promotions",
       verification: "Verification",
       analytics: "Analytics",
+      survey: "Testing survey",
       audit: "Audit Logs",
       settings: "Platform Settings",
       admins: "Admin Management",
@@ -130,6 +131,24 @@ export async function admin(s: State, tab = ""): Promise<Result> {
     const categories = await q(sql`select coalesce(c.name,l.category,'Uncategorized') label,count(*) n
       from live l left join categories c on c.slug=l.category group by 1 order by 2 desc,1`);
     parts.push(<Overview r={r} days={days} categories={categories} period={period}/>);
+  }
+  if (tab === "survey" && full) {
+    const [summary] = await q(sql`select count(*) as total, round(avg(ease),1) as ease,
+      count(*) filter(where outcome='Yes') as completed,
+      count(*) filter(where outcome='Partly') as partial,
+      count(*) filter(where outcome='No') as failed from survey_responses`);
+    parts.push(<section className="panel">
+      <h2>{summary.total} responses</h2>
+      <p>Average ease of use {summary.ease ? summary.ease + "/5" : "—"}</p>
+      <p>Completed {summary.completed} · Partly completed {summary.partial} · Unable to finish {summary.failed}</p>
+      <a href="/survey">Open survey</a>
+    </section>);
+    show(await q(sql`select * from survey_responses order by created desc, id ${limit}`), r => <>
+      <h3>{r.audience} · {r.task}</h3>
+      <small>{date(r.created)}</small>
+      <p>Completed? {r.outcome} · Ease of use {r.ease}/5</p>
+      {r.feedback && <p className="survey-comment">{r.feedback}</p>}
+    </>);
   }
   if (tab === "analytics" && full) {
     const [r] = await q(

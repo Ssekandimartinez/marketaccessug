@@ -459,3 +459,5 @@ body main.console {
     display: none;
   }
 }
+
+.survey-comment { white-space: pre-wrap; overflow-wrap: anywhere; }

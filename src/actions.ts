@@ -1,5 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 import { recoverySender } from "./recovery";
+import { audiences, tasks, outcomes } from "./survey";
 import { setCookie, deleteCookie } from "hono/cookie";
 import {
   type State,
@@ -146,6 +147,14 @@ export async function action(s: State, a: string) {
       sql`insert into messages(name,email,subject,message) values(${field("name")},${field("email", 254)},${field("subject")},${field("message", 3000)})`,
     );
     return "/contact?sent=1";
+  }
+  if (a === "survey") {
+    const audience = field("audience"), task = field("task"), outcome = field("outcome"), ease = field("ease", 1);
+    check(audiences.includes(audience) && tasks.includes(task) && outcomes.includes(outcome) && /^[1-5]$/.test(ease),
+      "Choose a valid answer for each survey question.");
+    await q(sql`insert into survey_responses(audience, task, outcome, ease, feedback)
+      values(${audience}, ${task}, ${outcome}, ${Number(ease)}, ${opt("feedback", 1500)})`);
+    return "/survey?sent=1";
   }
   if (a === "report" || a === "event") {
     check(uuid(id));

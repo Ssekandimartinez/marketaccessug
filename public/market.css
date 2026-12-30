@@ -872,3 +872,21 @@ body.market main.ad-page .spread a {
     flex-shrink: 0;
   }
 }
+
+.survey-invite {
+  display: block;
+  padding: 12px 18px;
+  margin-bottom: 16px;
+  background: #112D50;
+  color: white;
+  border-left: 5px solid #FF7500;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.survey-invite:hover, .survey-invite:focus-visible { color: white; text-decoration: underline #058ED8 2px; }
+main.testing-survey { max-width: 680px; margin: 32px auto; }
+.testing-survey .panel { border-top: 4px solid #058ED8; padding: clamp(16px,4vw,36px); }
+.testing-survey form { display: grid; gap: 18px; margin-top: 24px; }
+.testing-survey label { display: grid; gap: 6px; min-width: 0; }
+.testing-survey :is(select,textarea) { width: 100%; min-width: 0; }
+.testing-survey button { background: #112D50; color: white; border-bottom: 3px solid #FF7500; }

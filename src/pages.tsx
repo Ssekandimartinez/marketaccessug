@@ -1,5 +1,6 @@
 import {Storefront} from "./seller";
 import { reviews } from "./reviews";
+import { Survey } from "./survey";
 import { demoProfile } from "./demo-sellers";
 import { inbox } from "./inbox";
 import { ListingDetail } from "./listing";
@@ -194,6 +195,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     p = url.searchParams,
     [, route, id, sub] = path.split("/");
   if (route === "inbox") return inbox(s, id, sub);
+  if (path === "/survey") return { title: "Testing survey", body: <Survey sent={p.get("sent") === "1"} /> };
   const catalog = !!s.c.env.CATALOG;
   const source = catalog ? sql`preview_listings` : sql`live`;
   if (route === "demo-seller" && catalog) return demoProfile(s,id);
@@ -270,6 +272,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
         <>
           <main>
             <h1 className="sr">Market Access Uganda classifieds</h1>
+            <a className="survey-invite" href="/survey">Testing Market Access UG? Take our one-minute survey →</a>
             <a className="home-ad" href="/post">
               <div>
                 <b>Market Access UG</b>
