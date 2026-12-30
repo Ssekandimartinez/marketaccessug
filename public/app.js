@@ -483,8 +483,7 @@ if (themePicker) {
   const dashboard = themePicker.closest("main");
   try {
     const saved = localStorage.getItem("dashboard-theme");
-    if ([...themePicker.options].some(option => option.value === saved))
-      themePicker.value = saved;
+    themePicker.value = saved === "night" || saved === "teal" ? "night" : "light";
   } catch { /* Storage may be disabled. */ }
   dashboard.dataset.theme = themePicker.value;
   themePicker.onchange = () => {

@@ -1,47 +1,25 @@
 main:is(.console, .seller-hub) {
-  --accent: #d2fa58;
-  --canvas: #f4f5f0;
+  --navy: #112d50;
+  --blue: #058ed8;
+  --orange: #ff7500;
+  --accent: var(--orange);
+  --canvas: #f5f8ff;
   --surface: #fff;
-  --ink: #202223;
-  --sub: #60665e;
-  --edge: #e2e5de;
-  --rail: #1b1d21;
-  --glow: #414b29;
-  background: var(--canvas);
-  color: var(--ink);
+  --ink: var(--navy);
+  --sub: #49627e;
+  --edge: #dae4f1;
+  --rail: var(--navy);
+  --glow: #095d92;
+  --chart-contrast: var(--navy);
 }
-main[data-theme="coral"] {
-  --accent: #ffb48c;
-  --canvas: #faf4ef;
-  --rail: #372826;
-  --glow: #684539;
-}
-main[data-theme="plum"] {
-  --accent: #ffb9ea;
-  --canvas: #f7f2f7;
-  --rail: #301c31;
-  --glow: #683a64;
-}
-main[data-theme="forest"] {
-  --accent: #96efbf;
-  --canvas: #eff4ef;
-  --rail: #152820;
-  --glow: #305a42;
-}
-main[data-theme="teal"] {
-  --accent: #6de6da;
-  --glow: #205250;
-}
-main:is([data-theme="night"], [data-theme="teal"]) {
-  --canvas: #101214;
-  --surface: #1b1e22;
-  --ink: #f3f5f4;
-  --sub: #b6bcbf;
-  --edge: #34383d;
-  --rail: #141619;
-}
-body:has(.seller-hub) {
-  background: #f2f3ef;
+main[data-theme="night"] {
+  --canvas: #08182c;
+  --surface: #112d50;
+  --ink: #f5f8ff;
+  --sub: #c1d4ec;
+  --edge: #28496b;
+  --rail: #0b213d;
+  --chart-contrast: #e0f2ff;
 }
 body main.seller-hub {
   width: 100%;
@@ -274,7 +252,7 @@ main .dashboard-summary :is(.totals, .seller-metrics) strong {
   font-size: 10px;
   white-space: nowrap;
 }
-main:is([data-theme="night"], [data-theme="teal"])
+main[data-theme="night"]
   :is(.desk, .seller-work, .console-bar)
   :is(
     h1,
@@ -294,7 +272,7 @@ main:is([data-theme="night"], [data-theme="teal"])
   ) {
   color: var(--ink);
 }
-main:is([data-theme="night"], [data-theme="teal"])
+main[data-theme="night"]
   :is(.task, .sheet-title div, .seller-clicks) {
   background: var(--canvas);
   border-color: var(--edge);
@@ -364,7 +342,7 @@ main.console .task b {
   background: var(--accent);
   color: #17191a;
 }
-main:is([data-theme="night"], [data-theme="teal"])
+main[data-theme="night"]
   :is(
     .console-bar small,
     .seller-ad h3 a,
@@ -378,4 +356,14 @@ main:is([data-theme="night"], [data-theme="teal"])
     .desk .panel h2
   ) {
   color: var(--ink);
+}
+
+main .spotlight meter::-moz-meter-bar {
+  background: var(--accent);
+}
+main .seller-work meter {
+  accent-color: var(--accent);
+}
+main .seller-work meter::-webkit-meter-optimum-value {
+  background: var(--accent);
 }

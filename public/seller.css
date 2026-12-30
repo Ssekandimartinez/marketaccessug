@@ -193,8 +193,8 @@
   background: #fff0df;
 }
 .seller-metrics > div:nth-child(3) svg {
-  color: #6844bc;
-  background: #f0ebff;
+  color: var(--navy);
+  background: #e1efff;
 }
 .seller-metrics > div:nth-child(4) svg {
   color: #036989;

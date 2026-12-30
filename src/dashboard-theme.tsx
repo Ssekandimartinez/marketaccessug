@@ -5,12 +5,8 @@ export function ThemePicker() {
     <label className="theme-picker">
       <Palette size={17} />
       <select aria-label="Dashboard theme" id="dashboard-theme">
-        <option value="lime">Graphite Lime</option>
-        <option value="night">Night Shift</option>
-        <option value="coral">Coral Studio</option>
-        <option value="teal">Teal Harbour</option>
-        <option value="plum">Plum Velvet</option>
-        <option value="forest">Forest Desk</option>
+        <option value="light">Light</option>
+        <option value="night">Dark</option>
       </select>
     </label>
   );

@@ -153,12 +153,12 @@ body main.console {
   color: #8493ab;
 }
 .totals a:nth-child(2) i {
-  background: #e0f8f2;
-  color: #008470;
+  background: #ffebdb;
+  color: #a84500;
 }
 .totals a:nth-child(3) i {
-  background: #eeeaff;
-  color: #754ada;
+  background: #e1efff;
+  color: var(--navy);
 }
 .totals a:nth-child(4) i {
   background: #fff1dc;
@@ -218,12 +218,12 @@ body main.console {
   width: 9px;
   height: 9px;
   border-radius: 3px;
-  background: #2965eb;
+  background: var(--blue);
   margin-right: 6px;
 }
 .legend span + span:before,
 .distribution span:nth-child(2):before {
-  background: #18b69c;
+  background: var(--orange);
 }
 .plot {
   height: 160px;
@@ -264,10 +264,10 @@ body main.console {
   width: 35%;
   max-width: 18px;
   height: 100%;
-  fill: #2965eb;
+  fill: var(--blue);
 }
 .plot svg + svg {
-  fill: #18b69c;
+  fill: var(--orange);
 }
 .plot section small {
   position: absolute;
@@ -339,19 +339,19 @@ body main.console {
   stroke-width: 10;
 }
 .ring circle:nth-child(2) {
-  stroke: #2965eb;
+  stroke: var(--blue);
 }
 .ring circle:nth-child(3) {
-  stroke: #18b69c;
+  stroke: var(--orange);
 }
 .ring circle:nth-child(4) {
-  stroke: #845de7;
+  stroke: var(--chart-contrast);
 }
 .ring circle:nth-child(5) {
-  stroke: #ff983d;
+  stroke: #ffb87a;
 }
 .ring circle:nth-child(6) {
-  stroke: #db5395;
+  stroke: #83d2ff;
 }
 .ring circle:nth-child(7) {
   stroke: #8394b1;
@@ -361,13 +361,13 @@ body main.console {
   gap: 14px 36px;
 }
 .distribution span:nth-child(3):before {
-  background: #845de7;
+  background: var(--chart-contrast);
 }
 .distribution span:nth-child(4):before {
-  background: #ff983d;
+  background: #ffb87a;
 }
 .distribution span:nth-child(5):before {
-  background: #db5395;
+  background: #83d2ff;
 }
 .distribution span:nth-child(6):before {
   background: #8394b1;
