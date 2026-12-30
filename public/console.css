@@ -461,3 +461,25 @@ body main.console {
 }
 
 .survey-comment { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.console .activity-link,.trade-report nav a {
+  display:flex;align-items:center;gap:10px;color:var(--ink);
+  background:var(--surface);border:1px solid var(--edge);border-radius:12px;
+  padding:12px 16px;font-weight:600;text-decoration:none;
+}
+.console .activity-link {margin-bottom:18px}
+.activity-link svg:first-child {color:var(--orange)}
+.activity-link svg:last-child {margin-left:auto}
+.trade-report .sheet {margin-bottom:16px}
+.trade-report nav {display:flex;flex-wrap:wrap;gap:8px}
+.trade-report nav a[aria-current] {background:var(--orange);color:#08182c}
+.console .activity-link:hover,.trade-report nav a:hover {border-color:var(--orange)}
+.trade-report article {display:grid;grid-template-columns:minmax(0,1fr) 60%;gap:14px;align-items:center;padding:18px 0;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+.trade-report article strong {color:var(--sub);font-size:12px}
+.trade-report dl {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0}
+.trade-report dt {font-size:12px;color:var(--sub)}
+.trade-report dd {margin:0;font-size:20px;font-weight:700}
+@media(max-width:850px){
+.trade-report article {grid-template-columns:1fr}
+.trade-report dl {grid-template-columns:repeat(2,1fr)}
+}

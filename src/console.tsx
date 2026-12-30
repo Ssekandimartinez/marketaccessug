@@ -1,6 +1,7 @@
 import { MetricIcon } from "./metric-icon";
 ﻿import {
   LayoutDashboard,
+  MessagesSquare,
   Layers,
   ClipboardCheck,
   Flag,
@@ -34,6 +35,7 @@ const icons: Record<string, LucideIcon> = {
   promotions: Megaphone,
   verification: BadgeCheck,
   analytics: ChartColumn,
+  activity: MessagesSquare,
   audit: History,
   settings: Settings,
   admins: ShieldCheck,
@@ -157,6 +159,9 @@ export function Overview({
         })}
       </div>
       </div>
+      <a className="activity-link" href="/admin/activity">
+        <MessagesSquare size={19} /> Buyer inquiries, conversations and reported sales <ArrowUpRight size={16} />
+      </a>
       <div className="overview-grid">
         <section className="sheet">
           <div className="sheet-title">

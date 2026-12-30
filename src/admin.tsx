@@ -24,6 +24,7 @@ import {
 } from "./ui";
 import { Metrics, Chart } from "./dashboard";
 import { Overview, ConsoleLayout } from "./console";
+import { activityReport } from "./activity";
 import { Gallery, Specs } from "./pages";
 function Category({ r = {} }: { r?: Row }) {
   return (
@@ -80,6 +81,7 @@ export async function admin(s: State, tab = ""): Promise<Result> {
       promotions: "Promotions",
       verification: "Verification",
       analytics: "Analytics",
+      activity: "Buyer & seller activity",
       survey: "Testing survey",
       audit: "Audit Logs",
       settings: "Platform Settings",
@@ -132,6 +134,8 @@ export async function admin(s: State, tab = ""): Promise<Result> {
       from live l left join categories c on c.slug=l.category group by 1 order by 2 desc,1`);
     parts.push(<Overview r={r} days={days} categories={categories} period={period}/>);
   }
+  if (tab === "activity" && full)
+    parts.push(await activityReport(q, p, offset));
   if (tab === "survey" && full) {
     const [summary] = await q(sql`select count(*) as total, round(avg(ease),1) as ease,
       count(*) filter(where outcome='Yes') as completed,
