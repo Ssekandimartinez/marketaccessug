@@ -272,7 +272,6 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
         <>
           <main>
             <h1 className="sr">Market Access Uganda classifieds</h1>
-            <a className="survey-invite" href="/survey">Testing Market Access UG? Take our one-minute survey →</a>
             <a className="home-ad" href="/post">
               <div>
                 <b>Market Access UG</b>
