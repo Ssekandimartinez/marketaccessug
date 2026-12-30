@@ -21,7 +21,7 @@ export function Password({ optional = false }) {
     </>
   );
 }
-export function info({ url }: State): Result {
+export function info({ url, c }: State): Result {
   const page = url.pathname.slice(1),
     p = url.searchParams;
   const names: Record<string, string> = {
@@ -58,6 +58,8 @@ export function info({ url }: State): Result {
   check(Object.hasOwn(names, page), "Page not found.", 404);
   const title = names[page];
   const login = <Field k="login" label="Email or Ugandan phone" max={254} />;
+  const gateway = c.env.LOCAL || (c.env.RECOVERY_URL?.startsWith("https://") && c.env.RECOVERY_TOKEN);
+  const recoveryEmail = c.env.RESEND_API_KEY && c.env.RECOVERY_FROM;
   return {
     title,
     body: (
@@ -102,12 +104,17 @@ export function info({ url }: State): Result {
           )}
           {page === "forgot" &&
             (p.has("sent") ? (
-              "If an eligible account exists, a recovery link has been requested."
-            ) : (
+              <p>If an eligible account exists, a recovery link has been requested. It expires in 15 minutes. Check your spam folder or <a href="/contact">contact support</a> if it doesn’t arrive.</p>
+            ) : gateway || recoveryEmail ? (
               <Form a="forgot">
-                {login}
+                {gateway ? login : <>
+                  <Field k="login" type="email" label="Account email" max={254} />
+                  <p>Registered with a phone number? <a href="/contact">Contact support</a> for help.</p>
+                </>}
                 <button>Request recovery link</button>
               </Form>
+            ) : (
+              <p>Automatic password recovery is unavailable. <a href="/contact">Contact support</a> for help. Never send your password to support.</p>
             ))}
           {page === "reset" && (
             <Form a="reset">

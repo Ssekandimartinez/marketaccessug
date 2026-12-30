@@ -14,6 +14,8 @@ export type Env = {
     MEDIA: Bucket;
     RECOVERY_URL?: string;
     RECOVERY_TOKEN?: string;
+    RESEND_API_KEY?: string;
+    RECOVERY_FROM?: string;
     LOCAL?: Query;
     CATALOG?: boolean;
   };

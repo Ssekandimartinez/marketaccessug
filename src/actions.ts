@@ -1,4 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
+import { recoverySender } from "./recovery";
 import { setCookie, deleteCookie } from "hono/cookie";
 import {
   type State,
@@ -81,33 +82,18 @@ export async function action(s: State, a: string) {
       sql`select id,hash from users where login=${login} and not blocked`,
     );
     if (a === "forgot") {
-      check(
-        c.env.LOCAL ||
-          (c.env.RECOVERY_URL?.startsWith("https://") && c.env.RECOVERY_TOKEN),
-        "Recovery delivery is unavailable. Contact support.",
-        503,
-      );
+      const deliver = c.env.LOCAL ? null : recoverySender(c.env, login);
       const token = random();
       if (r) {
-        await q(
-          sql`insert into tokens values(${await digest(token)},${r.id},'reset',now()+interval '15 minutes')`,
+        const [issued] = await q(
+          sql`insert into tokens select ${await digest(token)},${r.id}::uuid,'reset',now()+interval '15 minutes'
+              where not exists (select 1 from tokens where owner=${r.id} and purpose='reset'
+                and expires>now()+interval '14 minutes') returning owner`,
         );
+        if (!issued) return "/forgot?sent=1";
         const link = url.origin + "/reset#" + token;
         if (c.env.LOCAL) console.log("Local reset link", link);
-        else
-          c.executionCtx.waitUntil(
-            fetch(c.env.RECOVERY_URL!, {
-              method: "POST",
-              redirect: "error",
-              headers: {
-                Authorization: "Bearer " + c.env.RECOVERY_TOKEN,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({ login, link }),
-            }).then((r) => {
-              if (!r.ok) console.error("Recovery delivery failed");
-            }),
-          );
+        else c.executionCtx.waitUntil(deliver!(link));
       }
       return "/forgot?sent=1";
     }
