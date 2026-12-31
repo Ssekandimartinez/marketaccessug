@@ -1,6 +1,9 @@
+import { photos } from "./photo-credits";
+
 type Entry = { href: string; label: string; body?: string; action?: string[] };
 const groups: Record<string, Entry[]> = {
   "About us": [
+    { href: "/photo-credits", label: "Photo credits" },
     { href: "/careers", label: "We are hiring!" },
     {
       href: "/about",
@@ -321,6 +324,23 @@ export function directory(
   page: string,
   cats: { slug: string; name: string }[],
 ) {
+  if (page === "photo-credits") return {
+    title: "Photo credits",
+    body: (
+      <main className="narrow">
+        <h1>Photo credits</h1>
+        <p>These photographs of Uganda come from Wikimedia Commons. We resized them and converted them to WebP. Each image retains its listed license.</p>
+        <p>Photos illustrate marketplace categories and sample ads. People pictured do not endorse the listings.</p>
+        {photos.map(([key, title, author, source, license, terms]) => (
+          <section className="panel" key={key}>
+            <img loading="lazy" width="140" src={"/catalog/" + key + ".webp"} alt="" />
+            <p><a href={source}>{title}</a> by {author} · <a href={terms}>{license}</a></p>
+          </section>
+        ))}
+        <p>Additional product photography from <a href="https://unsplash.com/license">Unsplash</a>. <a href="/catalog/sources.json">Catalog image sources</a></p>
+      </main>
+    ),
+  };
   if (!Object.hasOwn(directories, page)) return;
   const [title, items] = directories[page];
   const rows =
