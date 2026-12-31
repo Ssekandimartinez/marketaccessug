@@ -1,4 +1,4 @@
-import { demoImages } from "./demo-images";
+import { demoImages, demoTitle } from "./demo-images";
 import { Eye, EyeOff, MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import {
@@ -440,12 +440,12 @@ export function Cards({
           <a className="card" href={r.demoCategory ? "/categories/" + r.demoCategory : (r.demo ? "/sample/" : "/listing/") + r.id}>
             <img
               loading="lazy"
-              alt={r.title}
+              alt={demoTitle(r)}
               src={r.demo ? demoImages(r)[0] : "/media/" + r.images[0]}
             />
             <div>
               {r.trial ? <mark>{"Test · " + r.trial}</mark> : r.demo ? <mark>{r.sponsored ? "Demo · Spotlight" : "Demo"}</mark> : r.sponsored && <mark>Spotlight</mark>}
-              <h3>{r.demo && r.town ? r.title.split(" - " + r.town)[0] : r.title}</h3>
+              <h3>{r.demo && r.town ? demoTitle(r).split(" - " + r.town)[0] : r.title}</h3>
               <strong>{money(r.price)}</strong>
               {r.demo && !r.demoCategory && <em>{[r.condition !== "Not applicable" && r.condition, r.pricing].filter(Boolean).join(" · ")}</em>}
               <span><MapPin size={15} />{Array.from(new Set([r.town, r.district].filter(Boolean))).join(", ")}</span>
@@ -526,7 +526,7 @@ export function Demo({ signedIn }: { signedIn: boolean }) {
     ["Adult bicycle", 480000, "vehicles", "roadbike"],
     ["Trainers, size 40", 165000, "fashion", "trainers"],
     ["Over-ear headphones with Bluetooth", 155000, "electronics", "headset"],
-    ["Acoustic guitar, full size", 420000, "media", "guitars"],
+    ["Acoustic guitar, full size", 420000, "media", "demo-acoustic-guitar"],
     ["Three-bedroom house for rent", 1800000, "property", "house3"],
     ["Furnished flat for rent", 850000, "property", "apartment"],
     ["Digital camera body", 950000, "electronics", "camera"],

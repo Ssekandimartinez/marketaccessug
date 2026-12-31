@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "catalog": "tsx src/dev.ts --catalog",
-    "test": "tsx --test tests/market.test.ts tests/recovery.test.ts",
+    "test": "tsx --test --test-concurrency=1 tests/market.test.ts tests/recovery.test.ts tests/demo-images.test.ts",
     "runtime": "node tests/runtime.mjs",
     "browser": "tsx tests/browser.ts",
     "links": "tsx tests/links.ts",

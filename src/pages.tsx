@@ -4,6 +4,7 @@ import { Survey, SurveyPopup } from "./survey";
 import { promotions } from "./promotions";
 import { getCookie, deleteCookie } from "hono/cookie";
 import { demoProfile } from "./demo-sellers";
+import { demoImages, demoTitle } from "./demo-images";
 import { inbox } from "./inbox";
 import { ListingDetail } from "./listing";
 import { Footer, directory } from "./footer";
@@ -97,7 +98,7 @@ export function Layout({
         <meta property="og:url" content={canonical} />
         <meta
           property="og:image"
-          content={url.origin + (image || "/brand/favicon-512.png")}
+          content={new URL(image || "/brand/favicon-512.png", url.origin).href}
         />
         <link rel="icon" href="/brand/favicon.ico" />
         <link rel="stylesheet" href="/style.css" />
@@ -249,6 +250,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       sql`select * from preview_listings where demo and id=${id}`,
     );
     check(r, "Sample unavailable.", 404);
+    r.title = demoTitle(r);
     r.kind = parseInt(r.id,16)%3===0 ? "Business" : "Individual";
     const saved = !!user && (await q(sql`select 1 from demo_favorites where owner=${user.id} and ad=${id}`)).length > 0;
     const related = await q(
@@ -256,6 +258,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     );
     return {
       title: r.title,
+      image: demoImages(r)[0],
       body: (
         <ListingDetail r={r} saved={saved} related={related} signedIn={!!user} url={url} category={cats.find(c=>c.slug===r.category)?.name || r.category} />
       ),

@@ -1,4 +1,5 @@
 import { photos } from "./photo-credits";
+import { demoCredits } from "./demo-credits";
 
 type Entry = { href: string; label: string; body?: string; action?: string[] };
 const groups: Record<string, Entry[]> = {
@@ -329,9 +330,9 @@ export function directory(
     body: (
       <main className="narrow">
         <h1>Photo credits</h1>
-        <p>These photographs of Uganda come from Wikimedia Commons. We resized them and converted them to WebP. Each image retains its listed license.</p>
+        <p>Local scenes and product photographs come from Wikimedia Commons, Amazon Berkeley Objects and Unsplash. We resized them and converted them to WebP. Each image retains its listed license.</p>
         <p>Photos illustrate marketplace categories and sample ads. People pictured do not endorse the listings.</p>
-        {photos.map(([key, title, author, source, license, terms]) => (
+        {[...photos, ...demoCredits].map(([key, title, author, source, license, terms]) => (
           <section className="panel" key={key}>
             <img loading="lazy" width="140" src={"/catalog/" + key + ".webp"} alt="" />
             <p><a href={source}>{title}</a> by {author} · <a href={terms}>{license}</a></p>

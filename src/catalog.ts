@@ -1,3 +1,4 @@
+import { subjects } from "./demo-photos";
 import { readFile } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 
@@ -70,6 +71,7 @@ export function catalogSeeds(cats: { slug: string; subs: string[] }[]) {
         category: c.slug,
         sub,
         photo,
+        cover: subjects[title.join(" ")]?.[0] ?? photo,
         price: Number(price) * 1000,
         title: title.join(" "),
       };
@@ -78,7 +80,7 @@ export function catalogSeeds(cats: { slug: string; subs: string[] }[]) {
 }
 export const sampleSQL = `
 create table preview_samples as
-with seed as (select row_number() over()::int n,* from jsonb_to_recordset($1::jsonb) as x(category text,sub text,photo text,price int,title text)),
+with seed as (select row_number() over()::int n,* from jsonb_to_recordset($1::jsonb) as x(category text,sub text,photo text,cover text,price int,title text)),
 inventory as (select *,($2::text[])[1+((i*7+n*13)%20)] area, (i*157+n*13)%1000 variant,category in ('services','jobs','lessons','tickets','property','pets') as service from seed cross join generate_series(0,999) i)
 select md5(category||':'||sub||':'||i)::uuid id,category,sub,
 title||case
@@ -98,18 +100,7 @@ case when price=0 then 'No cash payment' when category='jobs' then 'Monthly' whe
 case when service then 'Not applicable' when variant%3=0 then 'Used' else 'New' end as condition,
 split_part(area,':',1) district,split_part(area,':',2) town,
 jsonb_build_object('Reference',upper(left(category,3))||'-'||(100000+n*1000+i)) specs,
-array['/catalog/'||(case
-when sub='Cars' then (array['car','car2','car3','car4','car5','car6','suv'])[1+i%7]
-when photo='computer' then (array['computer','laptop2','laptop3','laptop4','laptop5'])[1+(i+n)%5]
-when photo='phone' then (array['phone','phone2','phone3','phone4','phone5'])[1+(i+n)%5]
-when category='jobs' and photo in('desk','meeting','team','office') then (array['team','meeting','desk','office','office2','office3','office4','office5'])[1+(i+n)%8]
-when photo in ('home','villa','boxes') then (array['house2','house3','house5','villa','home','boxes'])[1+(i+n)%6]
-when sub='Living room' and i=0 then 'room2'
-when sub='Rental apartments' and i=0 then 'apartment'
-when photo in ('living','apartment','bed') then (array['living','apartment','bed','house4','room2','room3','room4','room5'])[1+(i+n)%8]
-when photo='sneaker' then (array['sneaker','shoe2','shoe3'])[1+i%3]
-when photo='cycle' then (array['cycle','bike2','bike3'])[1+i%3]
-else photo end)||'.webp'] images,
+array['/catalog/'||cover||'.webp'] images,
 i=0 and sub in ('Cars','Smartphones','Rental apartments','Bicycles & accessories','Living room') sponsored,
 now()-((i*300+(n*61)%293)*interval '10 seconds') published,
 'Sample seller'::text name,case when variant%3=0 then 'Business' else 'Individual' end kind,'None'::text verification,true demo
@@ -125,7 +116,10 @@ export async function seedCatalog(pg: PGlite) {
     )
   ).rows;
   const seeds = catalogSeeds(cats);
-  const key = JSON.stringify({ seeds, areas, version: 6 });
+  // Cover fixes are applied when rendering existing rows. They must never
+  // invalidate the local catalog and its saved favorites or message history.
+  const key = JSON.stringify({ seeds: seeds.map(({category,sub,photo,price,title}) =>
+    ({category,sub,photo,price,title})), areas, version: 6 });
   await pg.exec("create table if not exists catalog_version(key text)");
   if (
     (await pg.query("select 1 from catalog_version where key=$1", [key])).rows

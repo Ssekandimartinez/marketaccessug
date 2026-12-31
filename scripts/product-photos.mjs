@@ -21,12 +21,16 @@ function lines(local, remote) {
   return gunzipSync(readFileSync(path)).toString().trim().split(/\r?\n/);
 }
 const photos = new Map();
+const originals = new Map();
+const reviewed = JSON.parse(readFileSync("scripts/reviewed-covers.json", "utf8"));
+const covers = {};
 for (const line of lines("abo.csv.gz", "images/metadata/images.csv.gz").slice(
   1,
 )) {
   const [id, h, w, path] = line.split(",");
-  if (Math.min(+h, +w) < 350 || Math.max(h, w) / Math.min(h, w) > 2.4) continue;
   const key = path.match(/^([a-f0-9]{2})\/\1([a-f0-9]{6})\.jpg$/);
+  if (key) originals.set(id, key[1] + key[2]);
+  if (Math.min(+h, +w) < 350 || Math.max(h, w) / Math.min(h, w) > 2.4) continue;
   if (key) photos.set(id, key[1] + key[2]);
 }
 const groups = [
@@ -84,6 +88,13 @@ for (const part of "0123456789abcdef") {
       ),
     ].slice(0, target - seen.size);
     if (!keys.length) continue;
+    // Keep the stable first gallery key (also used for listing URLs).
+    // A shared or small main photograph can still be the best cover.
+    const cover = originals.get(x.main_image_id) || reviewed[keys[0]];
+    if (cover && cover !== keys[0]) {
+      assert([x.main_image_id, ...(x.other_image_id || [])].some(id => originals.get(id) === cover));
+      covers[keys[0]] = cover;
+    }
     products.add(x.item_id);
     keys.forEach((k) => seen.add(k));
     groups
@@ -94,6 +105,7 @@ for (const part of "0123456789abcdef") {
   if (seen.size === target) break;
 }
 assert.equal(seen.size, target);
+writeFileSync(out + "/covers.json", JSON.stringify(covers, null, 2) + "\n");
 const index = groups
   .filter((g) => g.items.length)
   .map(({ name, items }, i) => {

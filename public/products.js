@@ -32,9 +32,9 @@
     };
     return img;
   };
-  function show([title, keys]) {
+  function show([title, keys, listingKey]) {
     get("dialog h2").textContent = title;
-    get(".product-listing").href = "/sample/" + keys[0] + "-ab00-4000-8000-000000000001";
+    get(".product-listing").href = "/sample/" + listingKey + "-ab00-4000-8000-000000000001";
     const thumbs = get(".product-thumbs");
     photo.alt = title;
     function select(key) {
@@ -60,7 +60,7 @@
     select(keys[0]);
     dialog.showModal();
   }
-  let items = [],
+  let covers, guides, items = [],
     matches = [],
     page = 0;
   const size = 24;
@@ -114,7 +114,11 @@
     status.textContent = "Loading products...";
     grid.replaceChildren();
     try {
-      items = await load(category.value);
+      items = (await load(category.value)).map(([title, keys]) => {
+        const id = keys[0], cover = covers[id];
+        const ordered = cover ? [cover, ...keys.filter(k => k !== cover)] : keys;
+        return [guides[id] || title, ordered, id];
+      });
       filter();
     } catch {
       items = [];
@@ -126,6 +130,7 @@
   }
   try {
     const groups = await load("index");
+    [covers, guides] = await Promise.all([load("covers"), load("size-guides")]);
     groups.forEach(({ name, count }, i) =>
       category.add(
         new Option(

@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { demoImages, demoTitle } from "./demo-images";
 import { historyPanel } from "./promotions";
 import {
   type State,
@@ -223,15 +224,15 @@ export async function admin(s: State, tab = ""): Promise<Result> {
       <Tick k="hidden" on={p.has("hidden")} label="Only hidden demos"/>
       <button>Search</button> <a href="/admin/demos">Clear</a>
     </form>);
-    const rows = await q(sql`select id, title, category, sub, images[1] as photo, price, hidden
+    const rows = await q(sql`select id, title, category, sub, images, demo, sponsored, price, hidden
       from preview_samples where true
       ${category ? sql`and category=${category}` : sql.raw("")}
       ${p.has("hidden") ? sql`and hidden` : sql.raw("")}
       ${uuid(term) ? sql`and id=${term}` : term ? sql`and strpos(lower(title),lower(${term}))>0` : sql.raw("")}
       order by published desc,id ${limit}`);
     show(rows, r=><>
-      <img loading="lazy" width="140" src={r.photo} alt=""/>
-      <h3>{r.title}</h3><p>{r.sub} · {money(r.price)}</p>
+      <img loading="lazy" width="140" src={demoImages(r)[0]} alt={demoTitle(r)}/>
+      <h3>{demoTitle(r)}</h3><p>{r.sub} · {money(r.price)}</p>
       {r.hidden ? <p>Hidden</p> : <a href={"/sample/"+r.id}>View demo</a>}
       <Form a="demo-visibility" id={r.id}>
         <input type="hidden" name="filters" value={p.toString()}/>
