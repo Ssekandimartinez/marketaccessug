@@ -912,3 +912,63 @@ main.testing-survey { max-width: 680px; margin: 32px auto; }
 #visit-feedback label { margin: 0; text-transform: none; font-size: 14px; }
 #visit-feedback textarea { height: 72px; }
 #visit-feedback [role=status]:empty { display: none; }
+
+@media (max-width: 800px) {
+  header .wrap > a:first-child {
+    margin-inline: auto;
+  }
+  header .wrap .brand {
+    object-position: center;
+    transform: translateX(12%);
+    content: normal;
+    width: min(48vw, 190px);
+    height: auto;
+  }
+  header #search-toggle { margin-left: 0; }
+  header :is(#toggle, #search-toggle) {
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    align-items: center;
+  }
+  body.market main:has(.home-ad) {
+    width: 100%;
+    padding: 14px clamp(12px, 3.5vw, 20px) 64px;
+  }
+  .market .home-ad {
+    border-radius: 16px;
+    margin-bottom: 20px;
+    width: 100%;
+    min-height: 150px;
+  }
+  .market .home-ad em {
+    padding: 8px 14px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  body.market main .showcase .spread { margin-bottom: 12px; }
+}
+@media (max-width: 540px) {
+  body.market main .listing-grid.grid,
+  body.market main .listing-grid.grid:not(.showcase .grid) {
+    gap: 14px 10px;
+  }
+  body.market .listing-grid .ad-wrap .card mark {
+    font-size: 10px;
+    padding: 4px 6px;
+    left: 5px;
+    max-width: calc(100% - 48px);
+  }
+  body.market .listing-grid .ad-wrap:has(.demo-contact) .card div {
+    gap: 4px;
+    padding: 9px;
+  }
+  .listing-grid .demo-contact {
+    margin: auto 8px 8px;
+    padding-top: 6px;
+  }
+  .listing-grid .demo-contact section :is(.portrait, small) { display: none; }
+  .listing-grid .demo-contact section { margin: 0; }
+  .listing-grid .demo-contact :is(summary, a) { overflow-wrap: anywhere; }
+  .listing-grid .card strong { overflow-wrap: anywhere; }
+}
