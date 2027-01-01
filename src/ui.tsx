@@ -1,4 +1,5 @@
 import { demoImages, demoTitle } from "./demo-images";
+import { socialLink } from "./social";
 import { Eye, EyeOff, MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import {
@@ -391,6 +392,8 @@ export function demoDescription(r: Row) {
 
 export function ContactLinks({r}: {r: Row}) {
   const contact = r.specs?._contact || {};
+  const instagram = socialLink("instagram", contact.instagram);
+  const facebook = socialLink("facebook", contact.facebook);
   const number = contact.whatsapp ?? r.phone;
   const message = "Hi, I saw your listing for " + r.title + " on Market Access UG. Is it still available?";
   return (
@@ -398,9 +401,9 @@ export function ContactLinks({r}: {r: Row}) {
       {number && <a className="chat-link" data-click="WhatsApp" data-ad={r.id}
         href={"https://wa.me/" + number + "?text=" + encodeURIComponent(message)}
         target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp</a>}
-      {contact.instagram && <a href={"https://www.instagram.com/" + contact.instagram + "/"}
+      {instagram && <a href={instagram}
         target="_blank" rel="noopener noreferrer">Instagram</a>}
-      {contact.facebook && <a href={"https://www.facebook.com/" + contact.facebook}
+      {facebook && <a href={facebook}
         target="_blank" rel="noopener noreferrer">Facebook</a>}
     </div>
   );

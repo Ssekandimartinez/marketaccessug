@@ -1,4 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
+import { socialLink } from "./social";
 import { recoverySender } from "./recovery";
 import { audiences, tasks, outcomes } from "./survey";
 import { plans } from "./promotions";
@@ -365,12 +366,11 @@ export async function action(s: State, a: string) {
     );
     const alternate = on("noWhatsApp") ? "" : opt("whatsapp");
     check(!alternate || phone(alternate), "Enter a valid Ugandan WhatsApp number.");
-    const instagram = opt("instagram", 31).replace(/^@/, "");
-    const facebook = opt("facebook", 51).replace(/^@/, "");
-    check(!instagram || (/^[a-z0-9_][a-z0-9_.]{0,29}$/i.test(instagram) &&
-      !instagram.endsWith(".") && !instagram.includes("..")), "Enter an Instagram username, not a link.");
-    check(!facebook || (/^[a-z0-9][a-z0-9.]{3,48}[a-z0-9]$/i.test(facebook) &&
-      !facebook.includes("..")), "Enter a Facebook username of 5 to 50 letters, numbers or periods.");
+    const ig = opt("instagram", 2048), fb = opt("facebook", 2048);
+    const instagram = socialLink("instagram", ig);
+    const facebook = socialLink("facebook", fb);
+    check(!ig || instagram, "Enter an Instagram profile link or username.");
+    check(!fb || facebook, "Enter a Facebook profile or page link, or a username.");
     const specs = JSON.stringify({
       ...Object.fromEntries(cat.attrs.map((k: string) => [k, opt("spec." + k)])),
       _contact: {

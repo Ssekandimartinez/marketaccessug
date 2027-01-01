@@ -177,21 +177,21 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
         />
         <p>
           WhatsApp uses your public telephone unless you enter another Ugandan
-          number. Social usernames are public. Enter usernames only, without
-          links.
+          number. Paste your full social profile links or enter usernames.
+          Buyers can open these public links from your listing.
         </p>
         <Field
           k="instagram"
           optional
-          max={31}
-          label="Instagram username (optional)"
+          max={2048}
+          label="Instagram profile link or username (optional)"
           value={r?.specs?._contact?.instagram}
         />
         <Field
           k="facebook"
           optional
-          max={51}
-          label="Facebook username (optional)"
+          max={2048}
+          label="Facebook link or username (optional)"
           value={r?.specs?._contact?.facebook}
         />
       </fieldset>

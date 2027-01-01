@@ -157,9 +157,16 @@ test("marketplace integration", async () => {
       images: key,
     };
     await req("/api/save", { ...ad, instagram: "bad/link" }, 400);
+    await req("/api/save", { ...ad, facebook: "https://facebook.com.example.org/demo" }, 400);
+    await req("/api/save", { ...ad, instagram: "https://www.instagram.com/reel/abc123/" }, 400);
     await req("/api/save", { ...ad, whatsapp: "123" }, 400);
     await req("/api/save", { ...ad, price: "-2" }, 400);
-    await req("/api/save", { ...ad, intent: "draft", noWhatsApp: "on" });
+    await req("/api/save", { ...ad, intent: "draft", noWhatsApp: "on",
+      instagram: "https://www.instagram.com/demo_shop/?igsh=abc",
+      facebook: "https://m.facebook.com/profile.php?id=123456789&ref=share" });
+    const [{ contact }] = await sql("select specs->'_contact' as contact from ads");
+    assert.equal(contact.instagram, "https://www.instagram.com/demo_shop/");
+    assert.equal(contact.facebook, "https://www.facebook.com/profile.php?id=123456789");
     assert.equal((await sql("select specs->'_contact'->'whatsapp' as active from ads"))[0].active, false);
     await req("/api/save", { ...ad, images: "", intent: "draft" }, 403);
     await req("/api/save", { ...ad, intent: "draft", images: key });
