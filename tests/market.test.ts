@@ -108,10 +108,7 @@ test("marketplace integration", async () => {
     await register(login);
     await req("/api/login", credentials);
     const seller = cookie;
-    const buyerHome = await req("/dashboard");
-    assert.match(buyerHome, /Buyer account/);
-    assert.match(buyerHome, /My favorites/);
-    assert.doesNotMatch(buyerHome, /Seller account|Listing views|Recent listings/);
+    assert.match(await req("/dashboard"), /Seller account/);
     const [u] = await sql("select * from users");
     assert.equal(u.role, "member");
     await req("/admin", undefined, 403);
@@ -410,8 +407,12 @@ test("marketplace integration", async () => {
     for (let i = 0; i < 10; i++) await req("/api/support", {}, 400);
     await req("/api/support", {}, 429);
     await req("/api/buyer", { login: "shop@example.org", password, name: "Shopper", consent: "on" });
-    assert.match(await req("/dashboard"), /Buyer account/);
+    for (const path of ["/dashboard", "/dashboard/listings", "/dashboard/analytics", "/dashboard/profile"])
+      await req(path, undefined, 302);
+    for (const path of ["/", "/favorites", "/profile", "/settings"])
+      assert.doesNotMatch(await req(path), /href="\/dashboard|Seller account|Buyer account/);
     assert.match(await req("/post"), /Send seller code/);
+    await req("/post/analytics", undefined, 404);
     await req("/api/save", {}, 403);
     await req("/api/profile", { name: "Shopper", visible: "on" }, 403);
     const shopper = cookie;

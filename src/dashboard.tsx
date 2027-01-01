@@ -218,7 +218,7 @@ export async function dashboard(
 ): Promise<Result> {
   const { q, url } = s,
     u = loginRequired(s);
-  if (u.buyer_only && (url.pathname === "/post" || ["listings","analytics","promotions"].includes(tab)))
+  if (u.buyer_only && url.pathname === "/post")
     return {
       title: "Start selling",
       body: <main className="narrow"><section className="panel">
@@ -233,7 +233,7 @@ export async function dashboard(
           <p>Verify {u.login} before posting your first ad. You’ll keep your favorites and messages.</p>
           <button>Send seller code</button>
         </Form>}
-        <a href="/dashboard">Back to shopping</a>
+        <a href="/">Back to shopping</a>
       </section></main>,
     };
   if (url.pathname === "/post")
@@ -254,28 +254,10 @@ export async function dashboard(
     settings: "Account Settings",
   };
   check(Object.hasOwn(links, tab), "Page unavailable.", 404);
-  const sellerTab = ["listings", "analytics", "promotions"].includes(tab);
-  const seller = sellerTab || (await q(sql`select 1 from ads where owner=${u.id} limit 1`)).length > 0 ||
-    (!!s.c.env.CATALOG && (await q(sql`select 1 from demo_access where account=${u.id} and (select demo from settings where id=1)`)).length > 0);
-  if (!seller) {
-    links[""] = "My shopping";
-    for (const key of ["listings", "analytics", "promotions", "post"]) delete links[key];
-  }
   const parts: Child[] = [];
-  const buyerHome = !seller && !tab;
-  if (buyerHome) {
-    parts.push(
-      <div className="seller-status">
-        <b>{u.unread ? `${u.unread} unread ${u.unread === 1 ? "message" : "messages"}` : "Messages with sellers"}</b>
-        <a href="/inbox">Open inbox</a>
-      </div>,
-      <Head href="/dashboard/favorites" label="View all">My favorites</Head>,
-    );
-  }
-  if (buyerHome || tab === "favorites") {
-    const limit = buyerHome ? sql`limit 4` : sql``;
-    const saved = await q(sql`select l.* from favorites f join live l on l.id=f.ad where f.owner=${u.id} order by published desc ${limit}`);
-    const demos = s.c.env.CATALOG ? await q(sql`select l.*,true as saved from demo_favorites f join preview_listings l on l.id=f.ad where f.owner=${u.id} and l.demo order by published desc ${limit}`) : [];
+  if (tab === "favorites") {
+    const saved = await q(sql`select l.* from favorites f join live l on l.id=f.ad where f.owner=${u.id} order by published desc`);
+    const demos = s.c.env.CATALOG ? await q(sql`select l.*,true as saved from demo_favorites f join preview_listings l on l.id=f.ad where f.owner=${u.id} and l.demo order by published desc`) : [];
     if (saved.length) parts.push(<Cards rows={saved} />);
     if (demos.length) parts.push(<><h2>Saved demo listings</h2><Cards rows={demos} /></>);
     if (!saved.length && !demos.length) parts.push(
@@ -292,7 +274,7 @@ export async function dashboard(
       {accounts.map(a=><p key={a.seller}><a href={"/demo-seller/"+a.seller}>{a.account===u.id?"My demo storefront":a.name+" - browse and message"}</a></p>)}
       <a href="/inbox">Open demo conversations</a></section>);
   }
-  if (seller && ["", "listings", "analytics"].includes(tab)) {
+  if (["", "listings", "analytics"].includes(tab)) {
     const rows = await q(
       sql`select a.*,count(*) filter(where e.kind='View') views,count(*) filter(where e.kind='WhatsApp') whatsapp,count(*) filter(where e.kind='Telephone') calls from inventory a left join events e on e.ad=a.id where owner=${u.id} group by a.id,a.owner,a.category,a.sub,a.title,a.description,a.price,a.pricing,a.condition,a.district,a.town,a.phone,a.specs,a.images,a.status,a.reason,a.sponsored,a.created,a.updated,a.published,a.expires,a.slot,a.state order by a.created desc`,
     );
@@ -475,19 +457,27 @@ export async function dashboard(
         <Field k="current" type="password" label="Current password" />
         <Password optional />
         <h2>Account preferences</h2>
-        <Tick
+        {!u.buyer_only && <Tick
           k="alerts"
           label="Show recent activity in overview"
           on={u.alerts}
-        />
+        />}
         <Tick k="deactivate" label="Deactivate account and hide all listings" />
         <button>Update account</button>
       </Form>,
     );
+  if (["/favorites", "/profile", "/settings"].includes(url.pathname))
+    return {
+      title: links[tab],
+      body: <main className={tab === "favorites" ? "wrap" : "narrow"}>
+        <h1>{links[tab]}</h1>
+        {parts.map((part, i) => <div key={i}>{part}</div>)}
+      </main>,
+    };
   return {
     title: links[tab],
     body: (
-      <SellerShell u={u} links={links} tab={tab} seller={seller}>
+      <SellerShell u={u} links={links} tab={tab}>
         {parts.map((x, i) => (
           <div key={i}>{x}</div>
         ))}

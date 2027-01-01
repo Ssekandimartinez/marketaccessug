@@ -40,8 +40,8 @@ const topics = [
   ],
   [
     "Favorites",
-    "/dashboard/favorites",
-    "Sign in, open a listing and choose Save favorite. Find it again under Favorites in your dashboard.",
+    "/favorites",
+    "Sign in, open a listing and choose Save favorite. Find it again under Favorites.",
     "save saved favourite favourites bookmark",
   ],
   [
@@ -70,7 +70,7 @@ const topics = [
   ],
   [
     "Edit profile",
-    "/dashboard/profile",
+    "/profile",
     "Manage your public profile and visibility in the dashboard. To apply for verification, select Request manual verification and save.",
     "verify verified verification profile",
   ],

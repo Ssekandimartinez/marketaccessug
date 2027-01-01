@@ -128,10 +128,10 @@ export async function action(s: State, a: string) {
       const [created] = await q(sql`insert into users(login,hash,name,kind,buyer_only)
         values(${login},${await pass()},${field("name",80)},'Individual',true) on conflict do nothing returning id`);
       check(created, "Unable to register. Try signing in or recovering access.");
-      return signIn(created.id);
+      return signIn(created.id, true);
     }
     const [r] = await q(
-      sql`select id,hash from users where login=${login} and not blocked`,
+      sql`select id,hash,buyer_only from users where login=${login} and not blocked`,
     );
     if (a === "forgot") {
       const deliver = c.env.LOCAL ? null : recoverySender(c.env, login);
@@ -163,9 +163,9 @@ export async function action(s: State, a: string) {
       r?.hash,
     );
     check(ok && r, "Invalid sign-in details.", 401);
-    return signIn(r.id);
+    return signIn(r.id, r.buyer_only);
   }
-  async function signIn(userId: string) {
+  async function signIn(userId: string, buyerOnly = false) {
     const token = random();
     await q(
       sql`insert into tokens values(${await digest(token)},${userId},'session',now()+interval '7 days')`,
@@ -180,7 +180,7 @@ export async function action(s: State, a: string) {
     await log(userId, "Signed in");
     const next = opt("next", 1500);
     if (/^\/(seller|business)\/[0-9a-f-]{36}#reviews$/.test(next) || /^\/demo-seller\/\d{1,3}#reviews$/.test(next)) return next;
-    return /^\/inbox(?:\/[0-9a-f-]{36})?$/.test(next) || next === "/post" || next?.startsWith("/post?") ? next : "/dashboard";
+    return /^\/inbox(?:\/[0-9a-f-]{36})?$/.test(next) || next === "/post" || next?.startsWith("/post?") ? next : buyerOnly ? "/" : "/dashboard";
   }
   function fieldRaw(k: string) {
     return String(b.get(k) || "").slice(0, 129);
@@ -313,7 +313,7 @@ export async function action(s: State, a: string) {
     await q(
       sql`update users set name=${name},bio=${opt("bio", 1200)},location=${opt("location")},phone=${normalize(tel)},visible=${on("visible")},avatar=${avatar},verification=case when ${on("verify")} then 'Requested' when bio<>${opt("bio", 1200)} or location<>${opt("location")} or name<>${name} or phone<>${normalize(tel)} or avatar<>${avatar} then 'None' else verification end,updated=now() where id=${owner}`,
     );
-    return "/dashboard/profile?saved=1";
+    return u.buyer_only ? "/profile?saved=1" : "/dashboard/profile?saved=1";
   }
   const demoReview = c.env.CATALOG && /^(0|[1-9]\d{0,2})$/.test(id) && (a === "review" || a === "delete-review");
   if (a === "trial-promotion") {
@@ -362,7 +362,7 @@ export async function action(s: State, a: string) {
   if (a === "demo-favorite" && c.env.CATALOG) {
     if (on("remove")) await q(sql`delete from demo_favorites where owner=${owner} and ad=${id}`);
     else await q(sql`insert into demo_favorites select ${owner},id from preview_listings where demo and id=${id} on conflict do nothing`);
-    return "/dashboard/favorites";
+    return u.buyer_only ? "/favorites" : "/dashboard/favorites";
   }
   if (a === "favorite") {
     if (on("remove"))
@@ -371,7 +371,7 @@ export async function action(s: State, a: string) {
       await q(
         sql`insert into favorites select ${owner},id from live where id=${id} on conflict do nothing`,
       );
-    return "/dashboard/favorites";
+    return u.buyer_only ? "/favorites" : "/dashboard/favorites";
   }
   if (a === "save") {
     const category = field("category"),

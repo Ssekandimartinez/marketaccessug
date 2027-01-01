@@ -84,7 +84,7 @@ const groups: Record<string, Entry[]> = {
       href: "/cancellation",
       label: "Contract Cancellation",
       body: "To hide your listings and deactivate your account, select Deactivate in account settings and confirm with your password. For a separate agreement, contact support with its reference.",
-      action: ["/dashboard/settings", "Account settings"],
+      action: ["/settings", "Account settings"],
     },
     {
       href: "/youth",
@@ -102,7 +102,7 @@ const groups: Record<string, Entry[]> = {
       href: "/privacy-settings",
       label: "Privacy settings",
       body: "Review your public profile visibility and remove private details from listing descriptions and photos. To request deletion of stored information, contact support.",
-      action: ["/dashboard/profile", "Edit profile"],
+      action: ["/profile", "Edit profile"],
     },
     {
       href: "/imprint",
@@ -119,7 +119,7 @@ const groups: Record<string, Entry[]> = {
       href: "/pro",
       label: "PRO Infopoint",
       body: "Start with a business profile. Add a clear description of your services and location, then choose whether your profile should appear in the public directory.",
-      action: ["/dashboard/profile", "Manage profile"],
+      action: ["/profile", "Manage profile"],
     },
     {
       href: "/packages",
@@ -214,7 +214,7 @@ export const guides = new Map(
     .filter((item) => item.body)
     .map((item) => [item.href.slice(1), item]),
 );
-export function Footer() {
+export function Footer({ seller }: { seller: boolean }) {
   return (
     <footer>
       <div className="wrap">
@@ -222,7 +222,7 @@ export function Footer() {
           {Object.entries(groups).map(([name, items]) => (
             <div key={name}>
               <h3>{name}</h3>
-              {items.map((item) => (
+              {items.filter(item => seller || item.href !== "/dashboard").map((item) => (
                 <a key={item.label} href={item.href}>
                   {item.label}
                 </a>

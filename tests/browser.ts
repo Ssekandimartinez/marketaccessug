@@ -79,9 +79,11 @@ try {
   await fill("name", "Browser test");
   await page.check("[name=consent]");
   await page.getByRole("button", { name: "Create buyer account" }).click();
-  await page.waitForURL("**/dashboard");
-  await page.getByRole("navigation", { name: "Buyer account" }).waitFor();
-  await page.getByRole("heading", { name: "My shopping" }).waitFor();
+  await page.waitForURL("**/");
+  await page.goto("/dashboard");
+  await page.waitForURL("**/");
+  await page.goto("/favorites");
+  await page.getByRole("heading", { name: "Favorites", exact: true }).waitFor();
   await fits();
   await page.goto("/survey?sent=1");
   await page.selectOption("[name=audience]", "Buyer");

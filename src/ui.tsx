@@ -230,11 +230,13 @@ export function Categories({
   );
 }
 export function Hero({
+  buyer,
   cats,
   signedIn,
   params,
 }: {
   cats: Row[];
+  buyer: boolean;
   signedIn: boolean;
   params: URLSearchParams;
 }) {
@@ -303,10 +305,15 @@ export function Hero({
             Mine
           </summary>
           <div>
-            <a href="/dashboard">Dashboard</a>
+            {signedIn && !buyer && <a href="/dashboard">Dashboard</a>}
             <a href="/inbox">Inbox</a>
-            <a href={signedIn ? "/dashboard/favorites" : "/login"}>Favorites</a>
-            <a href="/dashboard/listings">My listings</a>
+            <a href={signedIn ? buyer ? "/favorites" : "/dashboard/favorites" : "/login"}>Favorites</a>
+            {signedIn && !buyer && <a href="/dashboard/listings">My listings</a>}
+            {buyer && <>
+              <a href="/profile">Profile</a>
+              <a href="/settings">Settings</a>
+              <Form a="logout"><button>Log out</button></Form>
+            </>}
           </div>
         </details>
       </div>

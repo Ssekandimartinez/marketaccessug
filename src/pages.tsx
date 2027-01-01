@@ -71,7 +71,7 @@ export function Layout({
   const auth = user ? (
     <>
       <a href="/inbox">Inbox{user.unread ? " ("+user.unread+")" : ""}</a>
-      <a href="/dashboard">Dashboard</a>
+      {!user.buyer_only && <a href="/dashboard">Dashboard</a>}
       {user.role !== "member" && <a href="/admin">Admin</a>}
     </>
   ) : (
@@ -109,7 +109,7 @@ export function Layout({
         <script src="/app.js" defer />
         <script src="/assistant.js" defer />
         <link rel="stylesheet" href="/assistant.css" />
-        {/^\/(admin|dashboard|post|reset|login|forgot)/.test(path) && (
+        {/^\/(admin|dashboard|profile|settings|favorites|post|reset|login|forgot)/.test(path) && (
           <meta name="robots" content="noindex" />
         )}
       </head>
@@ -134,7 +134,7 @@ export function Layout({
               <div className="mobile-links">
                 <a href="/">Home</a>
                 <a href="/categories">Categories</a>
-                <a href={user ? "/dashboard/favorites" : "/login"}>
+                <a href={user ? user.buyer_only ? "/favorites" : "/dashboard/favorites" : "/login"}>
                   <Heart size={16} /> Favorites
                 </a>
                 <a href="/post">Post an ad</a>
@@ -173,10 +173,10 @@ export function Layout({
             )}
           </div>
         </header>
-        <Hero cats={cats} signedIn={!!user} params={url.searchParams} />
+        <Hero buyer={!!user?.buyer_only} cats={cats} signedIn={!!user} params={url.searchParams} />
         {body}
         {/^\/(listing|sample|inbox)\//.test(path) && <SurveyPopup />}
-        <Footer />
+        <Footer seller={!!user && !user.buyer_only} />
         <button type="button" id="ask-market" aria-haspopup="dialog" aria-controls="market-help">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg>Ask Amani
         </button>
@@ -265,7 +265,8 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     };
   }
   if (route === "admin") return admin(s, id);
-  if (route === "dashboard" || route === "post") return dashboard(s, cats, id);
+  if (["/favorites", "/settings", "/profile"].includes(path)) return dashboard(s, cats, route);
+  if (route === "dashboard" || path === "/post") return dashboard(s, cats, id);
   const profiles = (limit: number, offset = 0) =>
     q(
       sql`select id,name,verification,avatar,location,kind from users where visible and not blocked order by created desc,id limit ${limit} offset ${offset}`,

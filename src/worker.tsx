@@ -164,7 +164,11 @@ app.all("*", async (c) => {
     const to = await action(state, a);
     return to ? c.redirect(to, 303) : c.body(null, 204);
   }
-  if (!user && /^\/(post|dashboard|admin)(\/|$)/.test(path))
+  if (user?.buyer_only && /^\/dashboard(\/|$)/.test(path)) {
+    const target = path.slice("/dashboard".length);
+    return c.redirect(["/favorites", "/settings", "/profile", "/inbox"].includes(target) ? target : "/");
+  }
+  if (!user && /^\/(post|dashboard|admin|favorites|settings|profile)(\/|$)/.test(path))
     return c.redirect("/login" + (path === "/post" ? "?next=/post" + encodeURIComponent(url.search) : ""));
   if (path === "/inbox" || path.startsWith("/inbox/")) {
     c.header("X-Robots-Tag", "noindex");
