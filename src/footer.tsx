@@ -123,14 +123,14 @@ const groups: Record<string, Entry[]> = {
     },
     {
       href: "/packages",
-      label: "PRO packages for businesses",
-      body: "Standard accounts can run five active ads. For larger inventories, send your category, number of listings and preferred duration to support to ask about availability and pricing.",
+      label: "Free promotions for sellers",
+      body: "Standard accounts can run five active ads. For larger inventories, send your category, number of listings and preferred duration to support to ask about availability.",
       action: ["/contact", "Contact support"],
     },
     {
       href: "/advertising",
       label: "Advertising on classified ads",
-      body: "For a featured placement enquiry, include your listing link, target district and preferred dates. Ask support to confirm the price and placement before committing.",
+      body: "For a featured placement enquiry, include your listing link, target district and preferred dates. Promotions are free during our launch.",
       action: ["/contact", "Contact support"],
     },
     { href: "/dashboard", label: "Dashboard" },

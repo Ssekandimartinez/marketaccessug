@@ -14,14 +14,14 @@ export async function promotions(s: State, owner?: Row) {
     order by published desc`) : [];
   return (
     <section className="panel">
-      <h2>Try a promotion</h2>
-      <p>Test checkout only. No money is collected. Prices are examples. Placements rotate while demo mode is on and stop when the listing expires or leaves public view.</p>
+      <h2>Free promotions</h2>
+      <p>Promotions are free during our launch. Featured listings rotate while demo mode is on. A promotion ends early if the listing expires or leaves public view.</p>
       {plans.map(plan => (
         <section className="panel" key={plan.name}>
-          <h3>{plan.name} · UGX {plan.price.toLocaleString("en")} · {plan.days} days</h3>
+          <h3>{plan.name} · {plan.days} days</h3>
           <p>{plan.benefit}</p>
-          {!settings.demo ? <p>Testing is closed.</p> : !owner ?
-            <a href="/dashboard/promotions">Try {plan.name}</a> :
+          {!settings.demo ? <p>Promotions are currently unavailable.</p> : !owner ?
+            <a href={s.user?.buyer_only ? "/post" : "/dashboard/promotions"}>Try {plan.name}</a> :
             plan.name === "Business Plus" && (owner.kind !== "Business" || !owner.visible) ?
               <a href="/dashboard/profile">A public business profile is required</a> :
             !ads.length ? <a href="/dashboard/listings">You need an active listing without a promotion</a> :
@@ -33,8 +33,8 @@ export async function promotions(s: State, owner?: Row) {
                   {ads.map(ad => <option key={ad.id} value={ad.id}>{ad.title} · expires {date(ad.expires)}</option>)}
                 </select>
               </label>
-              <label className="tick"><input type="checkbox" required name="confirm" /> Show this test promotion publicly</label>
-              <button>Confirm test checkout · UGX 0 due</button>
+              <label className="tick"><input type="checkbox" required name="confirm" /> Show this listing publicly as a featured ad</label>
+              <button>Start free promotion</button>
             </Form>}
         </section>
       ))}
@@ -47,11 +47,11 @@ export async function historyPanel(s: State, owner?: Row) {
     (select demo from settings where id=1) as active from trial_promotions t join ads a on a.id=t.ad
     left join live l on l.id=t.ad ${owner ? sql`where t.owner=${owner.id}` : sql``}
     order by t.started desc limit 50`);
-  return <section className="panel"><h2>Recent test promotions</h2>
-    {!rows.length && <p>No test checkouts yet.</p>}
+  return <section className="panel"><h2>Recent promotions</h2>
+    {!rows.length && <p>No promotions yet.</p>}
     {rows.map(r => <article key={r.ad}>
       <h3>{r.title}</h3>
-      <p>{r.plan} · {r.active ? "Active" : "Inactive"} · Ends {date(r.ends)} · No charge</p>
+      <p>{r.plan} · {r.active ? "Active" : "Inactive"} · Ends {date(r.ends)}</p>
       {r.active && <Form a="stop-promotion" id={r.ad}>
         {!owner && <input type="hidden" name="admin" value="on" />}
         <button>End promotion</button>

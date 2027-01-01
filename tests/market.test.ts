@@ -239,8 +239,13 @@ test("marketplace integration", async () => {
     await req("/api/trial-promotion", checkout);
     await req("/api/trial-promotion", checkout, 400);
     assert.match(await req("/"), /Test · Spotlight/);
-    assert.match(await req("/dashboard/promotions"), /No charge/);
+    for (const path of ["/packages", "/advertising", "/dashboard/promotions"]) {
+      const page = await req(path);
+      assert.match(page, /Free promotions/);
+      assert.doesNotMatch(page, /checkout|UGX|No charge|Prices are examples/i);
+    }
     await req("/api/stop-promotion", { id });
+    assert.match(await req("/dashboard/promotions"), /Start free promotion/);
     assert.doesNotMatch(await req("/"), /Test · Spotlight/);
     await sql("update users set kind='Business' where id=$1", [u.id]);
     await req("/api/trial-promotion", { ...checkout, plan: "Business Plus" });

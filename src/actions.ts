@@ -331,7 +331,7 @@ export async function action(s: State, a: string) {
   const demoReview = c.env.CATALOG && /^(0|[1-9]\d{0,2})$/.test(id) && (a === "review" || a === "delete-review");
   if (a === "trial-promotion") {
     const plan = plans.find(p => p.name === field("plan"));
-    check(plan && on("confirm") && uuid(id), "Choose a package and confirm the test checkout.");
+    check(plan && on("confirm") && uuid(id), "Choose a promotion and confirm public placement.");
     const [trial] = await q(sql`insert into trial_promotions(owner,ad,plan,price,ends)
       select l.owner,l.id,${plan.name},${plan.price},least(l.expires,now()+${plan.days}::int*interval '1 day')
       from live l join users u on u.id=l.owner where l.id=${id} and l.owner=${owner}
