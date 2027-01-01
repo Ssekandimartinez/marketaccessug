@@ -54,15 +54,17 @@ export async function action(s: State, a: string) {
   const pass = () => {
     const x = String(b.get("password") || "");
     check(
-      x.length >= 12 && x.length <= 128 && x === b.get("confirm"),
+      x.length >= 12 && x.length <= 128 && (a === "buyer" || x === b.get("confirm")),
       "Use 12–128 characters and matching passwords.",
     );
     return c.env.LOCAL ? password(x) : hostedHash(x);
   };
   const log = async (owner: string, msg: string) =>
     q(sql`insert into notices(owner,message) values(${owner},${msg})`);
-  if (a === "signup-code") {
-    const login = normalize(field("login", 254));
+  if (a === "signup-code" || a === "seller-code") {
+    const buyer = a === "seller-code" ? loginRequired(s) : null;
+    if (buyer) check(buyer.buyer_only, "You can already post ads.");
+    const login = buyer ? buyer.login : normalize(field("login", 254));
     check(email(login) || phone(login), "Use a valid email address or Ugandan phone number.");
     const [rate] = await q(sql`insert into limits values(${await digest("signup:" + login)},1,now()+interval '10 minutes')
       on conflict(key) do update set n=case when limits.expires<=now() then 1 else limits.n+1 end,
@@ -74,13 +76,26 @@ export async function action(s: State, a: string) {
       const send = recoverySender(c.env, login, undefined, true);
       check(await send(code), "Could not send a signup code. Please try again later.", 503);
     }
-    await q(sql`with expired as (delete from tokens where purpose in ('signup','survey') and expires<=now())
-      insert into tokens(key,purpose,expires) values(${await digest(JSON.stringify([nonce, login, code]))},'signup',now()+interval '10 minutes')`);
+    await q(sql`with expired as (delete from tokens where purpose in ('signup','seller','survey') and expires<=now())
+      insert into tokens(key,purpose,expires,owner) values(${await digest(JSON.stringify([nonce, login, code]))},${buyer ? "seller" : "signup"},now()+interval '10 minutes',${buyer?.id ?? null})`);
     setCookie(c, "signup", JSON.stringify([nonce, login]), { path: "/", httpOnly: true,
       secure: !c.env.LOCAL, sameSite: "Lax", maxAge: 600 });
-    return "/register?verify=1&next=" + encodeURIComponent(opt("next", 1500));
+    return buyer ? "/post?verify=1" : "/register?verify=1&next=" + encodeURIComponent(opt("next", 1500));
   }
-  if (a === "register" || a === "login" || a === "forgot") {
+  if (a === "verify-seller") {
+    const buyer = loginRequired(s);
+    const nonce = getCookie(c, "signup")?.match(/^\["([a-f0-9]{64})",/)?.[1];
+    check(nonce && buyer.buyer_only, "Request a new seller code first.");
+    const key = await digest(JSON.stringify([nonce, buyer.login, field("code", 8)]));
+    const kind = field("kind");
+    check(["Individual","Business"].includes(kind));
+    const [verified] = await q(sql`with used as (delete from tokens where key=${key} and owner=${buyer.id} and purpose='seller' and expires>now() returning owner)
+      update users set buyer_only=false,kind=${kind} from used where users.id=used.owner and buyer_only returning users.id`);
+    check(verified, "Incorrect or expired seller code. Try again or request another code.");
+    deleteCookie(c, "signup", { path: "/" });
+    return "/post";
+  }
+  if (a === "register" || a === "login" || a === "forgot" || a === "buyer") {
     const login = normalize(field("login", 254));
     check(
       email(login) || phone(login),
@@ -105,6 +120,15 @@ export async function action(s: State, a: string) {
       await log(r.id, "Account created");
       const next = opt("next", 1500);
       return "/login?registered=1" + (next ? "&next=" + encodeURIComponent(next) : "");
+    }
+    if (a === "buyer") {
+      check(on("consent"), "Accept the terms to register.");
+      // Check that the contact supports future verification without sending a code.
+      if (!c.env.LOCAL) recoverySender(c.env, login, undefined, true);
+      const [created] = await q(sql`insert into users(login,hash,name,kind,buyer_only)
+        values(${login},${await pass()},${field("name",80)},'Individual',true) on conflict do nothing returning id`);
+      check(created, "Unable to register. Try signing in or recovering access.");
+      return signIn(created.id);
     }
     const [r] = await q(
       sql`select id,hash from users where login=${login} and not blocked`,
@@ -139,9 +163,12 @@ export async function action(s: State, a: string) {
       r?.hash,
     );
     check(ok && r, "Invalid sign-in details.", 401);
+    return signIn(r.id);
+  }
+  async function signIn(userId: string) {
     const token = random();
     await q(
-      sql`insert into tokens values(${await digest(token)},${r.id},'session',now()+interval '7 days')`,
+      sql`insert into tokens values(${await digest(token)},${userId},'session',now()+interval '7 days')`,
     );
     setCookie(c, "session", token, {
       httpOnly: true,
@@ -150,7 +177,7 @@ export async function action(s: State, a: string) {
       path: "/",
       maxAge: 604800,
     });
-    await log(r.id, "Signed in");
+    await log(userId, "Signed in");
     const next = opt("next", 1500);
     if (/^\/(seller|business)\/[0-9a-f-]{36}#reviews$/.test(next) || /^\/demo-seller\/\d{1,3}#reviews$/.test(next)) return next;
     return /^\/inbox(?:\/[0-9a-f-]{36})?$/.test(next) || next === "/post" || next?.startsWith("/post?") ? next : "/dashboard";
@@ -206,6 +233,8 @@ export async function action(s: State, a: string) {
   }
   const u = loginRequired(s),
     owner = u.id;
+  if (u.buyer_only && (a === "save" || a === "status" || (a === "profile" && (on("visible") || on("verify")))))
+    throw new Problem("Verify your seller contact before selling.", 403);
   if (a === "demo-message" && c.env.CATALOG) {
     check(uuid(id));
     const [pair] = await q(sql`select buyer,account from demo_access where seller=demo_owner(${id}::uuid) and (account=${owner} or buyer=${owner})`);

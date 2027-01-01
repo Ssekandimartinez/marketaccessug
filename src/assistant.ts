@@ -47,7 +47,7 @@ const topics = [
   [
     "Register",
     "/register",
-    "Choose Register, request a signup code and enter it within ten minutes. Complete the account form, accept the terms and sign in.",
+    "Buyers can choose Register, enter their name, contact and password, accept the terms and create an account without a code. Sellers choose Register as a seller and enter the code within ten minutes. Existing buyers can verify from Post an ad.",
     "signup join create account sign up",
   ],
   [

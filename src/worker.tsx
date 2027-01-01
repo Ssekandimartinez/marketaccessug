@@ -140,7 +140,7 @@ app.all("*", async (c) => {
   if (method === "POST" || method === "PUT") {
     const a = path.split("/")[2];
     check(/^\/api\/[a-z-]+$/.test(path), "Unknown endpoint.", 404);
-    const limit = ["login", "register", "signup-code", "forgot", "support", "reset", "assistant", "survey"].includes(
+    const limit = ["login", "register", "buyer", "signup-code", "seller-code", "verify-seller", "forgot", "support", "reset", "assistant", "survey"].includes(
       a,
     )
       ? 10

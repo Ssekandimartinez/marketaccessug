@@ -409,6 +409,19 @@ test("marketplace integration", async () => {
     await req("/dashboard", undefined, 302);
     for (let i = 0; i < 10; i++) await req("/api/support", {}, 400);
     await req("/api/support", {}, 429);
+    await req("/api/buyer", { login: "shop@example.org", password, name: "Shopper", consent: "on" });
+    assert.match(await req("/dashboard"), /Buyer account/);
+    assert.match(await req("/post"), /Send seller code/);
+    await req("/api/save", {}, 403);
+    await req("/api/profile", { name: "Shopper", visible: "on" }, 403);
+    const shopper = cookie;
+    await req("/api/seller-code", {});
+    cookie = shopper + "; " + cookie;
+    await req("/api/verify-seller", { kind: "Business", code: "00000000" }, 400);
+    await req("/api/save", {}, 403);
+    await req("/api/verify-seller", { kind: "Business", code: "12345678" });
+    cookie = shopper;
+    assert.match(await req("/post"), /name="title"/);
   } finally {
     await pg.close();
   }

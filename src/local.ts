@@ -26,7 +26,7 @@ export async function local(dir = "data") {
     const migration = await readFile("db/003.sql", "utf8");
     await pg.exec("begin;" + migration + "insert into local_migrations values(3);commit;");
   }
-  for (const version of [8, 9, 10, 11]) {
+  for (const version of [8, 9, 10, 11, 12]) {
     if ((await pg.query("select 1 from local_migrations where version=$1", [version])).rows.length) continue;
     const migration = (await readFile(`db/${String(version).padStart(3, "0")}.sql`, "utf8")).split("grant select")[0];
     await pg.exec(`begin;${migration}insert into local_migrations values(${version});commit;`);

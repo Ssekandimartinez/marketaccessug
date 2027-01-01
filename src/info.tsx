@@ -64,6 +64,12 @@ export function info({ url, c }: State): Result {
   const recoveryPhone = gateway || smsSettings(c.env);
   const recoveryEmail = (c.env.GMAIL_USER && c.env.GMAIL_APP_PASSWORD) ||
     (c.env.RESEND_API_KEY && c.env.RECOVERY_FROM);
+  const next = p.get("next") || "";
+  const selling = p.has("seller") || (!p.has("buyer") && /^\/post(\?|$)/.test(next));
+  const contact = c.env.LOCAL || (smsSettings(c.env) && recoveryEmail) ? login :
+    recoveryEmail ? <Field k="login" label="Email address" type="email" max={254} /> :
+    smsSettings(c.env) ? <Field k="login" label="Ugandan phone number" max={13} /> :
+    <p>Registration is temporarily unavailable. <a href="/contact">Contact support</a></p>;
   let pending = "";
   if (page === "register" && p.has("verify")) {
     try {
@@ -78,17 +84,32 @@ export function info({ url, c }: State): Result {
         <section className="panel">
           <h1>{page === "login" ? "Welcome back" : page === "register" ? "Create your account" : title}</h1>
           {page === "login" && <p>Log in to manage your ads, messages and saved listings.</p>}
-          {page === "register" && !pending && (
+          {page === "register" && !pending && !selling && (
+            <Form a="buyer">
+              <p>Save favorites and message sellers. No code needed.</p>
+              <input type="hidden" name="next" value={next} />
+              <Field k="name" label="Your name" max={80} />
+              {contact}
+              <label>Password (12–128 characters)
+                <input name="password" type="password" required minLength={12} maxLength={128} autoComplete="new-password" />
+              </label>
+              <label className="tick"><input type="checkbox" name="consent" required />I accept the{" "}
+                <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>
+              </label>
+              {(c.env.LOCAL || smsSettings(c.env) || recoveryEmail) && <button>Create buyer account</button>}
+              <a href={"/register?seller=1&next=" + encodeURIComponent(next)}>Register as a seller</a>
+              <a href={"/login?next=" + encodeURIComponent(next)}>Already registered? Log in</a>
+            </Form>
+          )}
+          {page === "register" && !pending && selling && (
             <Form a="signup-code">
-              <p>Register to save favorites and message sellers. You don’t need a seller profile to shop.</p>
+              <h2>Seller registration</h2>
               <input type="hidden" name="next" value={p.get("next") || ""} />
               <p>Verify your contact details before creating an account. We’ll send an eight-digit code that expires in 10 minutes.</p>
-              {c.env.LOCAL || (smsSettings(c.env) && recoveryEmail) ? login :
-                recoveryEmail ? <><Field k="login" label="Email address" type="email" max={254} />
-                  <small>New accounts currently require email. Existing phone accounts can still sign in.</small></> :
-                smsSettings(c.env) ? <Field k="login" label="Ugandan phone number" max={13} /> : <p>Registration is temporarily unavailable. <a href="/contact">Contact support</a></p>}
+              {contact}
               {(c.env.LOCAL || smsSettings(c.env) || recoveryEmail) && <button>Send signup code</button>}
-              <a href="/login">Already registered? Login</a>
+              <a href="/register?buyer=1">Register as a buyer</a>
+              <a href="/login?next=/post">Already registered? Log in to sell</a>
             </Form>
           )}
           {page === "register" && pending && (
@@ -96,7 +117,7 @@ export function info({ url, c }: State): Result {
               <p>Enter the code for {pending}. {c.env.LOCAL && "Local test code 12345678"}</p>
               <input type="hidden" name="login" value={pending} />
               <label>Verification code<input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} /></label>
-              <a href={"/register?next=" + encodeURIComponent(p.get("next") || "")}>Request another code or change contact</a>
+              <a href={"/register?seller=1&next=" + encodeURIComponent(next)}>Request another code or change contact</a>
               <input type="hidden" name="next" value={p.get("next") || ""} />
               <Field
                 k="name"

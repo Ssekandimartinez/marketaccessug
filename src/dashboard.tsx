@@ -218,6 +218,24 @@ export async function dashboard(
 ): Promise<Result> {
   const { q, url } = s,
     u = loginRequired(s);
+  if (u.buyer_only && (url.pathname === "/post" || ["listings","analytics","promotions"].includes(tab)))
+    return {
+      title: "Start selling",
+      body: <main className="narrow"><section className="panel">
+        <h1>Start selling</h1>
+        {url.searchParams.has("verify") ? <Form a="verify-seller">
+          <p>Enter the eight-digit code sent to {u.login}. It expires in 10 minutes.</p>
+          <label>Seller code<input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" /></label>
+          <Select k="kind" label="Sell as" items={["Individual", "Business"]} />
+          <button>Verify and continue</button>
+          <a href="/post">Request another code</a>
+        </Form> : <Form a="seller-code">
+          <p>Verify {u.login} before posting your first ad. You’ll keep your favorites and messages.</p>
+          <button>Send seller code</button>
+        </Form>}
+        <a href="/dashboard">Back to shopping</a>
+      </section></main>,
+    };
   if (url.pathname === "/post")
     return {
       title: "Post an Ad",
@@ -436,13 +454,13 @@ export async function dashboard(
           optional
           value={u.phone}
         />
-        <h2>Visibility and verification</h2>
+        {!u.buyer_only && <><h2>Visibility and verification</h2>
         <Tick
           k="visible"
           label="Publish profile, membership date and contact details"
           on={u.visible}
         />
-        <Tick k="verify" label="Request manual verification" />
+        <Tick k="verify" label="Request manual verification" /></>}
         <button>Save profile</button>
       </Form>,
     );
