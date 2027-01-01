@@ -466,6 +466,18 @@ export async function dashboard(
         <button>Update account</button>
       </Form>,
     );
+  if (tab === "settings" && !u.buyer_only && u.role === "member")
+    parts.push(
+      <details className="panel">
+        <summary>Delete account permanently</summary>
+        <Form a="delete-account">
+          <p>This removes your profile, listings, photos, favorites, reviews and listing conversations for both participants. You?ll be signed out on all devices.</p>
+          <Field k="current" type="password" label="Current password" />
+          <Tick k="permanent" label="I understand this cannot be undone" />
+          <button>Delete my account permanently</button>
+        </Form>
+      </details>,
+    );
   if (["/favorites", "/profile", "/settings"].includes(url.pathname))
     return {
       title: links[tab],

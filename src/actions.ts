@@ -272,6 +272,19 @@ export async function action(s: State, a: string) {
     deleteCookie(c, "session", { path: "/" });
     return "/";
   }
+  if (a === "delete-account") {
+    check(!u.buyer_only && u.role === "member", "Only sellers without staff access can delete their account.", 403);
+    check(on("permanent"), "Confirm permanent account deletion.");
+    check(await verify(fieldRaw("current"), u.hash), "Incorrect current password.");
+    const [result] = await q(sql`select delete_seller(${owner},${u.hash}) as uploads`);
+    check(result.uploads, "Account changed. Sign in again.", 403);
+    deleteCookie(c, "session", { path: "/" });
+    if (c.env.MEDIA) {
+      for (const key of result.uploads)
+        await c.env.MEDIA.delete(key).catch(() => console.error("Failed to remove seller upload", key));
+    }
+    return "/";
+  }
   if (a === "settings") {
     check(
       await verify(fieldRaw("current"), u.hash),

@@ -8,6 +8,7 @@ GET requests for pages render HTML. GET /media/KEY serves a gated WebP. Form wri
 | forgot, reset | login for forgot, token and matching password and confirm for reset |
 | profile | name, bio, location, phone, avatar key, visible and verify checkboxes |
 | settings | current, optional password and confirm, alerts and deactivate checkboxes |
+| delete-account | Seller members only. Requires current password in current and permanent=on. Deletes the signed-in account and signs out all devices. |
 | save | UUID id, title, category, sub, description, price, pricing, condition, district, town, phone, repeated images keys, spec.FIELD, optional intent=draft |
 | status | id, status Paused, Pending, Sold or Removed |
 | favorite | id and optional remove=on |

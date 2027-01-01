@@ -404,6 +404,19 @@ test("marketplace integration", async () => {
     await req("/api/login", credentials);
     await sql("update tokens set expires=now()");
     await req("/dashboard", undefined, 302);
+    await req("/api/login", credentials);
+    const activeSession = cookie;
+    const removeAccount = { current: password, permanent: "on" };
+    assert.match(await req("/dashboard/settings"), /Delete my account permanently/);
+    await req("/api/delete-account", { current: password }, 400);
+    await req("/api/delete-account", { ...removeAccount, current: "incorrect" }, 400);
+    await req("/api/delete-account", removeAccount);
+    assert.equal((await sql("select id from users where id=$1", [u.id])).length, 0);
+    assert.equal((await sql("select id from ads where owner=$1", [u.id])).length, 0);
+    assert.equal((await sql("select id from media where owner=$1", [u.id])).length, 0);
+    await req("/api/login", credentials, 401);
+    cookie = activeSession;
+    await req("/dashboard", undefined, 302);
     for (let i = 0; i < 10; i++) await req("/api/support", {}, 400);
     await req("/api/support", {}, 429);
     await req("/api/buyer", { login: "shop@example.org", password, name: "Shopper", consent: "on" });
@@ -415,6 +428,7 @@ test("marketplace integration", async () => {
     await req("/post/analytics", undefined, 404);
     await req("/api/save", {}, 403);
     await req("/api/profile", { name: "Shopper", visible: "on" }, 403);
+    await req("/api/delete-account", removeAccount, 403);
     const shopper = cookie;
     await req("/api/seller-code", {});
     cookie = shopper + "; " + cookie;

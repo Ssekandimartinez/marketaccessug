@@ -295,7 +295,10 @@ export function info({ url, c }: State): Result {
                 Some records may be needed for disputes and security.
               </p>
               <p>
-                Edit your profile or deactivate in settings. To request access,
+                Sellers without staff roles can permanently delete their account
+                in Account Settings. This removes listing conversations for both
+                participants. Protected administrator audit records remain.
+                To request access,
                 correction, deletion, an objection or review, send a{" "}
                 <a href="/contact">privacy request</a> through support. Identity
                 checks may be required. The official privacy contact and
