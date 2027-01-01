@@ -236,14 +236,45 @@ export async function dashboard(
     settings: "Account Settings",
   };
   check(Object.hasOwn(links, tab), "Page unavailable.", 404);
+  const sellerTab = ["listings", "analytics", "promotions"].includes(tab);
+  const seller = sellerTab || (await q(sql`select 1 from ads where owner=${u.id} limit 1`)).length > 0 ||
+    (!!s.c.env.CATALOG && (await q(sql`select 1 from demo_access where account=${u.id} and (select demo from settings where id=1)`)).length > 0);
+  if (!seller) {
+    links[""] = "My shopping";
+    for (const key of ["listings", "analytics", "promotions", "post"]) delete links[key];
+  }
   const parts: Child[] = [];
+  const buyerHome = !seller && !tab;
+  if (buyerHome) {
+    parts.push(
+      <div className="seller-status">
+        <b>{u.unread ? `${u.unread} unread ${u.unread === 1 ? "message" : "messages"}` : "Messages with sellers"}</b>
+        <a href="/inbox">Open inbox</a>
+      </div>,
+      <Head href="/dashboard/favorites" label="View all">My favorites</Head>,
+    );
+  }
+  if (buyerHome || tab === "favorites") {
+    const limit = buyerHome ? sql`limit 4` : sql``;
+    const saved = await q(sql`select l.* from favorites f join live l on l.id=f.ad where f.owner=${u.id} order by published desc ${limit}`);
+    const demos = s.c.env.CATALOG ? await q(sql`select l.*,true as saved from demo_favorites f join preview_listings l on l.id=f.ad where f.owner=${u.id} and l.demo order by published desc ${limit}`) : [];
+    if (saved.length) parts.push(<Cards rows={saved} />);
+    if (demos.length) parts.push(<><h2>Saved demo listings</h2><Cards rows={demos} /></>);
+    if (!saved.length && !demos.length) parts.push(
+      <div className="seller-empty">
+        <h3>No favorites yet</h3>
+        <p>Tap the heart on a listing to save it here.</p>
+        <a href="/listings">Browse listings</a>
+      </div>,
+    );
+  }
   if(s.c.env.CATALOG && (!tab || tab==="listings")){
     const accounts=await q(sql`select a.seller,d.name,a.account from demo_access a join demo_sellers d on d.id=a.seller where (a.account=${u.id} or a.buyer=${u.id}) and (select demo from settings where id=1)`);
     if(accounts.length) parts.push(<section key="demo-logins"><h2>Demo listings</h2>
       {accounts.map(a=><p key={a.seller}><a href={"/demo-seller/"+a.seller}>{a.account===u.id?"My demo storefront":a.name+" - browse and message"}</a></p>)}
       <a href="/inbox">Open demo conversations</a></section>);
   }
-  if (["", "listings", "analytics"].includes(tab)) {
+  if (seller && ["", "listings", "analytics"].includes(tab)) {
     const rows = await q(
       sql`select a.*,count(*) filter(where e.kind='View') views,count(*) filter(where e.kind='WhatsApp') whatsapp,count(*) filter(where e.kind='Telephone') calls from inventory a left join events e on e.ad=a.id where owner=${u.id} group by a.id,a.owner,a.category,a.sub,a.title,a.description,a.price,a.pricing,a.condition,a.district,a.town,a.phone,a.specs,a.images,a.status,a.reason,a.sponsored,a.created,a.updated,a.published,a.expires,a.slot,a.state order by a.created desc`,
     );
@@ -380,27 +411,6 @@ export async function dashboard(
       </>,
     );
   }
-  if (tab === "favorites")
-    parts.push(
-      <Cards
-        rows={await q(
-          sql`select l.* from favorites f join live l on l.id=f.ad where f.owner=${u.id} order by published desc`,
-        )}
-        empty="Open a listing and select Add to watchlist to save it here."
-      />,
-    );
-  if (tab === "favorites" && s.c.env.CATALOG) {
-    const demos = await q(
-      sql`select l.*,true as saved from demo_favorites f join preview_listings l on l.id=f.ad where f.owner=${u.id} and l.demo order by published desc`,
-    );
-    if (demos.length)
-      parts.push(
-        <>
-          <h2>Saved demo listings</h2>
-          <Cards rows={demos} />
-        </>,
-      );
-  }
   if (tab === "promotions")
     parts.push(await historyPanel(s, u), await promotions(s, u));
   if (tab === "profile")
@@ -459,7 +469,7 @@ export async function dashboard(
   return {
     title: links[tab],
     body: (
-      <SellerShell u={u} links={links} tab={tab}>
+      <SellerShell u={u} links={links} tab={tab} seller={seller}>
         {parts.map((x, i) => (
           <div key={i}>{x}</div>
         ))}

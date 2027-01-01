@@ -39,11 +39,13 @@ const icons: Record<string, LucideIcon> = {
 
 export function SellerShell({
   u,
+  seller,
   links,
   tab,
   children,
 }: {
   u: Row;
+  seller: boolean;
   links: Record<string, string>;
   tab: string;
   children: Child;
@@ -58,7 +60,7 @@ export function SellerShell({
             <span>{u.kind} account</span>
           </div>
         </div>
-        <div role="navigation" aria-label="Seller account">
+        <div role="navigation" aria-label={seller ? "Seller account" : "Buyer account"}>
           {Object.entries(links)
             .filter(([k]) => k !== "post")
             .map(([key, name]) => {
@@ -90,16 +92,15 @@ export function SellerShell({
       <div className="seller-work">
         <div className="seller-heading">
           <div>
-            <span>Seller account</span>
+            <span>{seller ? "Seller account" : "Buyer account"}</span>
             <h1>{links[tab]}</h1>
           </div>
           <ThemePicker />
-          <a className="seller-post" href="/post">
-            <Plus size={18} />
-            Post an ad
+          <a className="seller-post" href={seller ? "/post" : "/listings"}>
+            {seller ? <><Plus size={18} /> Post an ad</> : <><Store size={18} /> Browse listings</>}
           </a>
         </div>
-        {(!tab || tab === "profile") && (
+        {((seller && !tab) || tab === "profile") && (
           <section className="seller-status">
             <div>
               <b>

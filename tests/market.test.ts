@@ -108,6 +108,10 @@ test("marketplace integration", async () => {
     await register(login);
     await req("/api/login", credentials);
     const seller = cookie;
+    const buyerHome = await req("/dashboard");
+    assert.match(buyerHome, /Buyer account/);
+    assert.match(buyerHome, /My favorites/);
+    assert.doesNotMatch(buyerHome, /Seller account|Listing views|Recent listings/);
     const [u] = await sql("select * from users");
     assert.equal(u.role, "member");
     await req("/admin", undefined, 403);
@@ -170,6 +174,7 @@ test("marketplace integration", async () => {
     assert.equal((await sql("select specs->'_contact'->'whatsapp' as active from ads"))[0].active, false);
     await req("/api/save", { ...ad, images: "", intent: "draft" }, 403);
     await req("/api/save", { ...ad, intent: "draft", images: key });
+    assert.match(await req("/dashboard"), /Seller account/);
     await req("/api/save", ad);
     await req("/api/status", { id, status: "Active" }, 400);
     await req("/listing/" + id, undefined, 404);

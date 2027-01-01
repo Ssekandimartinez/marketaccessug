@@ -84,6 +84,8 @@ try {
   await login();
   await page.locator('form[action="/api/login"] button:not([type=button])').click();
   await page.waitForURL("**/dashboard");
+  await page.getByRole("navigation", { name: "Buyer account" }).waitFor();
+  await page.getByRole("heading", { name: "My shopping" }).waitFor();
   await fits();
   await page.goto("/survey?sent=1");
   await page.selectOption("[name=audience]", "Buyer");

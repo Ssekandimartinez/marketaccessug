@@ -80,6 +80,7 @@ export function info({ url, c }: State): Result {
           {page === "login" && <p>Log in to manage your ads, messages and saved listings.</p>}
           {page === "register" && !pending && (
             <Form a="signup-code">
+              <p>Register to save favorites and message sellers. You don’t need a seller profile to shop.</p>
               <input type="hidden" name="next" value={p.get("next") || ""} />
               <p>Verify your contact details before creating an account. We’ll send an eight-digit code that expires in 10 minutes.</p>
               {c.env.LOCAL || (smsSettings(c.env) && recoveryEmail) ? login :
@@ -105,7 +106,7 @@ export function info({ url, c }: State): Result {
               <Password />
               <Select
                 k="kind"
-                label="Account type"
+                label="Register as"
                 items={["Individual", "Business"]}
               />
               <label className="tick">
