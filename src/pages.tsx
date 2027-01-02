@@ -317,7 +317,6 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
                 <Cards signedIn={!!user} rows={featured} />
               </section>
             )}
-            {settings.demo && <a className="browse-catalog" href="/demo-products">Explore 200,000 product photos &middot; Demo</a>}
             {settings.demo && !recent.length ? (
               <Demo signedIn={!!user} />
             ) : (
@@ -486,9 +485,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
             </details>
             <div className="results-list">
               {catalog && rows.some((r) => r.demo) && (
-                <p>
-                  Demo listings &middot; <a href="/demo-products">Browse 200,000 product photos</a>
-                </p>
+                <p>Demo listings</p>
               )}
               {featured.length > 0 && (
                 <>
