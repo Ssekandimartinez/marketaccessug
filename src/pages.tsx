@@ -11,6 +11,7 @@ import { Footer, directory } from "./footer";
 import { sql } from "drizzle-orm";
 import { House, Bookmark, SquarePlus, MessageSquareText, ShieldCheck, BriefcaseBusiness, BadgeHelp, Menu, UserRound, Heart, X, CircleCheck, Search } from "lucide-react";
 import {
+  findProfiles,
   type State,
   digest,
   type Row,
@@ -108,6 +109,8 @@ export function Layout({
         {path.startsWith("/admin") && <link rel="stylesheet" href="/console.css" />}
         {/^\/(admin|dashboard)(\/|$)/.test(path) && <link rel="stylesheet" href="/dashboard.css" />}
         <script src="/app.js" defer />
+        <script src="/suggestions.js" defer />
+        <link rel="stylesheet" href="/suggestions.css" />
         <script src="/assistant.js" defer />
         <link rel="stylesheet" href="/assistant.css" />
         {path === "/" && <link rel="stylesheet" href="/phone-home.css" />}
@@ -270,10 +273,6 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
   if (route === "admin") return admin(s, id);
   if (["/favorites", "/settings", "/profile"].includes(path)) return dashboard(s, cats, route);
   if (route === "dashboard" || path === "/post") return dashboard(s, cats, id);
-  const profiles = (limit: number, offset = 0) =>
-    q(
-      sql`select id,name,verification,avatar,location,kind from users where visible and not blocked order by created desc,id limit ${limit} offset ${offset}`,
-    );
   if (!route) {
     const featured = await q(
         sql`select * from ${source} where sponsored order by published desc limit 4`,
@@ -485,6 +484,9 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
               </form>
             </details>
             <div className="results-list">
+              {p.get("q")?.trim() && <a href={"/businesses?q=" + encodeURIComponent(p.get("q")!)}>
+                Search sellers and businesses for &ldquo;{p.get("q")}&rdquo; &rarr;
+              </a>}
               {catalog && rows.some((r) => r.demo) && (
                 <p>Demo listings</p>
               )}
@@ -507,15 +509,21 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     Math.min(100000, Math.max(0, (parseInt(p.get("page") || "1") || 1) - 1)) *
     12;
   if (route === "businesses") {
-    const rows = await profiles(13, offset);
-    const demos = catalog ? await q(sql`select * from demo_sellers where (select demo from settings where id=1)
-      order by id limit 13 offset ${offset}`) : [];
+    const {rows,demos} = await findProfiles(s,13,offset);
+    const keyword = p.get("q")?.trim();
     return {
       title: "Businesses and sellers",
       body: (
         <main className="seller-directory">
           <h1>Businesses and sellers</h1>
-          {(rows.length > 0 || !demos.length) && <Sellers rows={rows.slice(0, 12)} />}
+          <form className="profile-search" action="/businesses">
+            <input type="search" name="q" data-sellers="" autoComplete="off" defaultValue={keyword}
+              placeholder="Seller or business name" aria-label="Seller or business name" />
+            <button>Search</button>
+            {keyword && <a href="/businesses">Clear</a>}
+          </form>
+          {keyword && !rows.length && !demos.length ? <p>No matching sellers or businesses.</p> :
+          (rows.length > 0 || !demos.length) && <Sellers rows={rows.slice(0, 12)} />}
           {demos.length > 0 && <>
             <h2>Demo sellers</h2>
             <p>Practice messaging and reviewing these fictional sellers. Feedback stays separate from real profiles.</p>

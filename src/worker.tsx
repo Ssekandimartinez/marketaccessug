@@ -6,6 +6,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { sql } from "drizzle-orm";
 import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import {
+  findProfiles,
   type Env,
   type State,
   type Query,
@@ -20,6 +21,7 @@ import {
 import { action } from "./actions";
 import { photoStore } from "./cloudinary";
 import { assistant } from "./assistant";
+import { profile } from "./ui";
 import { page, Layout } from "./pages";
 const app = new Hono<Env>();
 app.use(
@@ -98,6 +100,14 @@ app.all("*", async (c) => {
       )
     : [];
   const state: State = { q, c, url, user };
+  if (path === "/api/sellers" && c.req.method === "GET") {
+    if (!url.searchParams.get("q")?.trim()) return c.json([]);
+    const {rows,demos} = await findProfiles(state, 5);
+    return c.json([
+      ...rows.map(r => ({name:r.name, kind:r.kind, href:profile(r)})),
+      ...demos.map(r => ({name:r.name, kind:"Demo - " + r.kind, href:"/demo-seller/" + r.id})),
+    ].slice(0,5));
+  }
   if (path === "/sitemap.xml") {
     const rows = await q(
       sql`select '/categories/'||slug as path from categories where enabled union all select '/listing/'||id from live limit 49000`,

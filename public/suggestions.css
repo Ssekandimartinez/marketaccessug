@@ -1,0 +1,33 @@
+form.profile-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.profile-search input { flex: 1; min-width: 0; }
+form.profile-search > button { background: #112D50; color: white; border-bottom: 3px solid #FF7500; }
+.seller-suggestions:empty { display: none; }
+.seller-suggestions {
+  position: fixed;
+  z-index: 10000;
+  overflow: auto;
+  border: 1px solid #058ED8;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 8px 28px #112d5033;
+}
+.seller-suggestions a {
+  display: block;
+  padding: 12px;
+  color: #112D50;
+  overflow-wrap: anywhere;
+}
+.seller-suggestions a:is(:focus,:hover) {
+  background: #112D50;
+  color: white;
+  box-shadow: inset 4px 0 #FF7500;
+}
+@media (prefers-color-scheme: dark) {
+  .seller-suggestions { background: #112D50; }
+  .seller-suggestions a { color: white; }
+}

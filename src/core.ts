@@ -114,6 +114,17 @@ export async function matches(value: string, hash: string) {
     diff |= test.charCodeAt(i) ^ hash.charCodeAt(i);
   return diff === 0;
 }
+export async function findProfiles({q,c,url}: State, limit: number, offset = 0) {
+  const term = url.searchParams.get("q")?.trim().slice(0,120) || "";
+  const match = term ? sql`and strpos(lower(name),lower(${term})) > 0` : sql.raw("");
+  const rank = term ? sql`strpos(lower(name),lower(${term})),length(name),` : sql.raw("");
+  const rows = await q(sql`select id,name,verification,avatar,location,kind from users
+    where visible and not blocked ${match} order by ${rank} created desc,id limit ${limit} offset ${offset}`);
+  const demos = c.env.CATALOG ? await q(sql`select * from demo_sellers where
+    (select demo from settings where id=1) ${match} order by ${rank} id limit ${limit} offset ${offset}`) : [];
+  return {rows,demos};
+}
+
 export async function search(
   q: Query,
   p: URLSearchParams,
@@ -129,11 +140,15 @@ export async function search(
   const keyword = p.get("q")?.trim().slice(0, 120);
   const vector = sql`to_tsvector('simple',title||' '||description)`;
   const term = sql`plainto_tsquery('simple',${keyword || ""})`;
+  const seller = keyword ? sql`id in (select a.id from live a join users u on u.id=a.owner
+    where u.visible and not u.blocked and strpos(lower(u.name),lower(${keyword}))>0)` : sql`false`;
   if (keyword && preview) {
+    let words = sql`true`;
     for (const word of keyword.toLowerCase().split(/\s+/))
-      where = sql`${where} and strpos(lower(title||' '||description),${word})>0`;
+      words = sql`${words} and strpos(lower(title||' '||description),${word})>0`;
+    where = sql`${where} and ((${words}) or ${seller} or (demo and demo_owner(id) in (select id from demo_sellers where strpos(lower(name),lower(${keyword}))>0)))`;
   } else if (keyword)
-    where = sql`${where} and (${vector} @@ ${term} or strpos(lower(title),lower(${keyword}))>0)`;
+    where = sql`${where} and (${seller} or ${vector} @@ ${term} or strpos(lower(title),lower(${keyword}))>0)`;
   if (p.get("verified")) where = sql`${where} and verification='Verified'`;
   for (const k of ["min", "max"])
     if (p.get(k)) {
