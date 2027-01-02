@@ -4,6 +4,34 @@ import { local } from "../src/local";
 import app from "../src/worker";
 import sharp from "sharp";
 import { digest } from "../src/core";
+import { cloudinary } from "../src/cloudinary";
+import { createHash } from "node:crypto";
+
+test("Cloudinary signs private upload, delivery and deletion", async () => {
+  const key = "cld-" + "a".repeat(64);
+  const id = "market-access-ug/" + key;
+  const path = "v1/" + id + ".webp";
+  const hash = (value: string) => createHash("sha256").update(value + "secret");
+  const store = cloudinary("cloudinary://123:secret@demo", async (url, init) => {
+    if (!init?.body) {
+      const signature = hash(path).digest("base64url").slice(0, 8);
+      assert.equal(url, "https://res.cloudinary.com/demo/image/authenticated/s--" + signature + "--/" + path);
+      return new Response("image", { headers: { "Content-Type": "image/webp" } });
+    }
+    const form = init.body as FormData;
+    const upload = form.has("file");
+    assert.equal(url, "https://api.cloudinary.com/v1_1/demo/image/" + (upload ? "upload" : "destroy"));
+    const params = (upload ? "overwrite=false" : "invalidate=true") +
+      "&public_id=" + id + "&timestamp=" + form.get("timestamp") + "&type=authenticated";
+    assert.equal(form.get("signature"), hash(params).digest("hex"));
+    assert.equal(form.get("type"), "authenticated");
+    return Response.json(upload ? { public_id: id, type: "authenticated", format: "webp" } : { result: "ok" });
+  });
+  await store.put(key, new ArrayBuffer(32));
+  assert.equal(await new Response((await store.get(key))?.body).text(), "image");
+  await store.delete(key);
+  await assert.rejects(store.get("../other"));
+});
 import { readFile } from "node:fs/promises";
 test("marketplace integration", async () => {
   const { pg, bindings } = await local(".work/test-" + crypto.randomUUID());

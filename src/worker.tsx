@@ -18,6 +18,7 @@ import {
   Problem,
 } from "./core";
 import { action } from "./actions";
+import { photoStore } from "./cloudinary";
 import { assistant } from "./assistant";
 import { page, Layout } from "./pages";
 const app = new Hono<Env>();
@@ -124,7 +125,7 @@ app.all("*", async (c) => {
     );
     check(r, "Image unavailable.", 404);
     // A private bucket can be enabled while earlier photos still live in Neon.
-    const file = (await c.env.MEDIA?.get(key)) ??
+    const file = (await photoStore(c.env, key)?.get(key)) ??
       (await q(sql`select encode(content,'base64') as data from media_files where id=${key}`))[0];
     check(file, "Image unavailable.", 404);
     const body = "data" in file
@@ -194,7 +195,7 @@ async function media(s: State, a: string) {
   if (a === "presign") {
     const ad = url.searchParams.get("ad") || null;
     check(!ad || uuid(ad));
-    const key = random();
+    const key = (c.env.CLOUDINARY_URL ? "cld-" : "") + random();
     const [r] = await q(
       sql`insert into media(id,owner,ad) select ${key},${u.id},${ad}::uuid where not exists(select from ads where id=${ad} and (owner<>${u.id} or status='Removed')) and (select count(*) from media where owner=${u.id} and created>now()-interval '1 day')<80 returning id`,
     );
@@ -227,8 +228,9 @@ async function media(s: State, a: string) {
     sql`update media set bytes=${buf.byteLength} where id=${key} and owner=${u.id} and expires>now() and bytes is null returning id`,
   );
   check(r, "Expired or used upload.", 403);
-  if (c.env.MEDIA) {
-    await c.env.MEDIA.put(key, buf);
+  const store = photoStore(c.env, key);
+  if (store) {
+    await store.put(key, buf);
   } else {
     const bytes = new Uint8Array(buf);
     let raw = "";

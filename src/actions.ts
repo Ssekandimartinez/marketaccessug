@@ -1,4 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
+import { photoStore } from "./cloudinary";
 import { socialLink } from "./social";
 import { recoverySender } from "./recovery";
 import { audiences, tasks, outcomes } from "./survey";
@@ -279,9 +280,12 @@ export async function action(s: State, a: string) {
     const [result] = await q(sql`select delete_seller(${owner},${u.hash}) as uploads`);
     check(result.uploads, "Account changed. Sign in again.", 403);
     deleteCookie(c, "session", { path: "/" });
-    if (c.env.MEDIA) {
-      for (const key of result.uploads)
-        await c.env.MEDIA.delete(key).catch(() => console.error("Failed to remove seller upload", key));
+    for (const key of result.uploads) {
+      try {
+        await photoStore(c.env, key)?.delete(key);
+      } catch {
+        console.error("Failed to remove seller upload", key);
+      }
     }
     return "/";
   }

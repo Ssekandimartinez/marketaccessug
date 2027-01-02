@@ -11,7 +11,8 @@ export type Env = {
   Bindings: {
     AI?: { run(model: string, input: {messages: {role:string; content:string}[]; max_tokens:number; temperature:number}): Promise<{response?:string}> };
     DATABASE_URL: string;
-    MEDIA: Bucket;
+    MEDIA?: Bucket;
+    CLOUDINARY_URL?: string;
     RECOVERY_URL?: string;
     RECOVERY_TOKEN?: string;
     RESEND_API_KEY?: string;

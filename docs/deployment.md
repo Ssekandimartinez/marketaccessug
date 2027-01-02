@@ -1,4 +1,19 @@
 # Deployment runbook
+## Cloudinary photo storage
+
+Use wrangler.free.jsonc with the Worker secret CLOUDINARY_URL set to the
+Cloudinary API environment variable value (cloudinary://API_KEY:API_SECRET@CLOUD_NAME).
+Use the default global API endpoint. Never include the value in public assets,
+source control or logs. The ChatGPT connection is separate from this credential.
+
+New upload tickets use the cld- prefix when configured. The Worker signs
+authenticated WebP uploads and proxies delivery after the normal permission
+check. Older keys keep their original storage path. Verify with a controlled
+seller upload, signed-out access before and after publication, and deletion.
+Keep the secret configured for as long as any Cloudinary photos remain.
+Monitor credits including bandwidth in Cloudinary. Switching providers does
+not reclaim Neon storage or clean up abandoned uploads.
+
 ## Photo capacity
 
 Apply db/014.sql once as migration owner after db/004.sql during low traffic.
