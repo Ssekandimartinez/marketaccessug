@@ -66,7 +66,7 @@ export async function action(s: State, a: string) {
     const buyer = a === "seller-code" ? loginRequired(s) : null;
     if (buyer) check(buyer.buyer_only, "You can already post ads.");
     const login = buyer ? buyer.login : normalize(field("login", 254));
-    check(email(login) || phone(login), "Use a valid email address or Ugandan phone number.");
+    check(email(login) || (buyer && phone(login)), "Enter a valid email address.");
     const [rate] = await q(sql`insert into limits values(${await digest("signup:" + login)},1,now()+interval '10 minutes')
       on conflict(key) do update set n=case when limits.expires<=now() then 1 else limits.n+1 end,
       expires=case when limits.expires<=now() then now()+interval '10 minutes' else limits.expires end returning n`);
@@ -98,10 +98,11 @@ export async function action(s: State, a: string) {
   }
   if (a === "register" || a === "login" || a === "forgot" || a === "buyer") {
     const login = normalize(field("login", 254));
-    check(
-      email(login) || phone(login),
-      "Enter an email or Ugandan phone number.",
-    );
+    if (a === "register" || a === "buyer") {
+      check(email(login), "Enter a valid email address.");
+    } else {
+      check(email(login) || phone(login), "Enter an email or Ugandan phone number.");
+    }
     if (a === "register") {
       const kind = field("kind");
       check(

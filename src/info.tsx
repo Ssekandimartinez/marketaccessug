@@ -1,7 +1,7 @@
 import { guides } from "./footer";
 import { getCookie } from "hono/cookie";
 import { smsSettings } from "./recovery";
-import { type State, check } from "./core";
+import { type State, check, email } from "./core";
 import { Form, Field, Select, type Result } from "./ui";
 export function Password({ optional = false }) {
   return (
@@ -66,15 +66,14 @@ export function info({ url, c }: State): Result {
     (c.env.RESEND_API_KEY && c.env.RECOVERY_FROM);
   const next = p.get("next") || "";
   const selling = p.has("seller") || (!p.has("buyer") && /^\/post(\?|$)/.test(next));
-  const contact = c.env.LOCAL || (smsSettings(c.env) && recoveryEmail) ? login :
-    recoveryEmail ? <Field k="login" label="Email address" type="email" max={254} /> :
-    smsSettings(c.env) ? <Field k="login" label="Ugandan phone number" max={13} /> :
+  const signupAvailable = c.env.LOCAL || recoveryEmail;
+  const contact = signupAvailable ? <Field k="login" label="Email address" type="email" max={254} /> :
     <p>Registration is temporarily unavailable. <a href="/contact">Contact support</a></p>;
   let pending = "";
   if (page === "register" && p.has("verify")) {
     try {
       const value = JSON.parse(getCookie(c, "signup") || "null");
-      if (Array.isArray(value) && typeof value[1] === "string") pending = value[1];
+      if (Array.isArray(value) && typeof value[1] === "string" && email(value[1])) pending = value[1];
     } catch { /* Start a fresh challenge for invalid cookies. */ }
   }
   return {
@@ -96,7 +95,7 @@ export function info({ url, c }: State): Result {
               <label className="tick"><input type="checkbox" name="consent" required />I accept the{" "}
                 <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>
               </label>
-              {(c.env.LOCAL || smsSettings(c.env) || recoveryEmail) && <button>Create buyer account</button>}
+              {signupAvailable && <button>Create buyer account</button>}
               <a href={"/register?seller=1&next=" + encodeURIComponent(next)}>Register as a seller</a>
               <a href={"/login?next=" + encodeURIComponent(next)}>Already registered? Log in</a>
             </Form>
@@ -105,9 +104,9 @@ export function info({ url, c }: State): Result {
             <Form a="signup-code">
               <h2>Seller registration</h2>
               <input type="hidden" name="next" value={p.get("next") || ""} />
-              <p>Verify your contact details before creating an account. We’ll send an eight-digit code that expires in 10 minutes.</p>
+              <p>Verify your email address before creating an account. We’ll send an eight-digit code that expires in 10 minutes.</p>
               {contact}
-              {(c.env.LOCAL || smsSettings(c.env) || recoveryEmail) && <button>Send signup code</button>}
+              {signupAvailable && <button>Send signup code</button>}
               <a href="/register?buyer=1">Register as a buyer</a>
               <a href="/login?next=/post">Already registered? Log in to sell</a>
             </Form>
@@ -117,7 +116,7 @@ export function info({ url, c }: State): Result {
               <p>Enter the code for {pending}. {c.env.LOCAL && "Local test code 12345678"}</p>
               <input type="hidden" name="login" value={pending} />
               <label>Verification code<input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} /></label>
-              <a href={"/register?seller=1&next=" + encodeURIComponent(next)}>Request another code or change contact</a>
+              <a href={"/register?seller=1&next=" + encodeURIComponent(next)}>Request another code or change email</a>
               <input type="hidden" name="next" value={p.get("next") || ""} />
               <Field
                 k="name"

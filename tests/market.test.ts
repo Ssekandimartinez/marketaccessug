@@ -132,6 +132,14 @@ test("marketplace integration", async () => {
       await req("/api/register", { ...account, login, code: "00000000" }, 400);
       await req("/api/register", { ...account, login, code: "12345678" });
     };
+    for (const path of ["/register", "/register?seller=1"]) {
+      const form = await req(path);
+      assert.match(form, /Email address/);
+      assert.doesNotMatch(form, /Ugandan phone/);
+    }
+    for (const action of ["buyer", "signup-code", "register"]) {
+      await req("/api/" + action, { ...account, login: "0771234567" }, 400);
+    }
     await req("/api/register", account, 400);
     await register(login);
     await req("/api/login", credentials);
