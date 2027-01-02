@@ -317,7 +317,6 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
                 <Cards signedIn={!!user} rows={featured} />
               </section>
             )}
-            <p className="home-tagline">Discover great deals across Uganda.</p>
             {settings.demo && !recent.length ? (
               <Demo signedIn={!!user} />
             ) : (
@@ -626,6 +625,7 @@ function PhoneHome({ cats, user }: { cats: Row[]; user: State["user"] }) {
       <input name="q" type="search" aria-label="Keyword" placeholder="What are you looking for?" />
       <button aria-label="Find"><Search size={20} /></button>
     </form>
+    <p className="home-tagline">Discover great deals across Uganda.</p>
     <div className="phone-home phone-browse">
       <div className="phone-links">
         <button type="button" aria-haspopup="dialog" aria-controls="market-help"><MessageSquareText />Ask Amani</button>

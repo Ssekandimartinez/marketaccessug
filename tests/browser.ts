@@ -62,7 +62,8 @@ try {
     await page.setViewportSize({ width, height: 940 });
     await page.goto("/");
     await fits();
-    assert.ok(await page.getByText("Discover great deals across Uganda.", { exact: true }).isVisible());
+    const tagline = await page.getByText("Discover great deals across Uganda.", { exact: true }).boundingBox();
+    assert.ok(tagline && tagline.y >= 0 && tagline.y + tagline.height <= 940, "Tagline visible without scrolling");
     await page.screenshot({ path: ".work/home" + width + ".png" });
     if (width <= 600) {
       const categories = page.locator(".phone-cats a");
