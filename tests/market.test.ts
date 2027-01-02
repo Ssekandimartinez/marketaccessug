@@ -301,6 +301,14 @@ test("marketplace integration", async () => {
     await req("/api/report-status", { id: report.id, status: "Under Review" });
     await req("/api/report-status", { id: report.id, status: "Action Taken" });
     await role("super");
+    await sql("insert into users(login,name,hash,kind,buyer_only) values('new@example.org','New shop','unused','Individual',true)");
+    assert.match(await req("/admin/users"), /New shop[^]*?Buyer/);
+    assert.doesNotMatch(await req("/admin/sellers"), /New shop/);
+    await sql("update users set buyer_only=false where login='new@example.org'");
+    assert.match(await req("/admin/sellers"), /New shop[^]*?Registered seller · No listings yet/);
+    await sql("update users set blocked=true where login='new@example.org'");
+    assert.match(await req("/admin/users"), /New shop[^]*?Suspended account[^]*?Reactivate/);
+    await sql("delete from users where login='new@example.org'");
     const results = await req("/admin/survey");
     assert.match(results, /Improve filters/);
     assert.match(results, /4\.0\/5/);
@@ -325,6 +333,7 @@ test("marketplace integration", async () => {
       )[0].v,
       status: "Verified",
     });
+    assert.match(await req("/admin/sellers"), /Active seller[^]*?Verified seller/);
     assert.match(
       await req(
         "/listings?verified=on&kind=Individual&town=Central&sub=Phones",
@@ -354,10 +363,12 @@ test("marketplace integration", async () => {
     cookie = admin;
     await moderate("Active");
     await sql("update ads set expires=now()-interval '1 day'");
+    assert.match(await req("/admin/sellers"), /Seller · No live listings/);
     await req("/listing/" + id, undefined, 404);
     cookie = seller;
     await req("/api/status", { id, status: "Pending" });
     cookie = admin;
+    assert.match(await req("/admin/sellers"), /Listing pending approval/);
     await moderate("Active");
     cookie = seller;
     await req("/api/status", { id, status: "Sold" });

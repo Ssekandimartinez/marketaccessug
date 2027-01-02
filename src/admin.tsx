@@ -370,18 +370,38 @@ export async function admin(s: State, tab = ""): Promise<Result> {
       tab === "verification"
         ? sql`verification in ('Requested','Verified')`
         : tab === "sellers"
-          ? sql`exists(select from ads where owner=users.id)`
+          ? sql`(not buyer_only and role='member') or exists(select from ads where owner=users.id)`
           : sql`true`;
+    if (tab === "sellers")
+      parts.push(<p>Registered sellers appear here before their first listing. Active sellers have at least one live listing.</p>);
     show(
       await q(
-        sql`select id,login,name,kind,visible,avatar,bio,location,role,verification,blocked,created,updated::text as version from users where ${where} order by created desc ${limit}`,
+        sql`select u.*,
+          exists(select from ads where owner=u.id) as has_ads,
+          exists(select from ads where owner=u.id and status='Pending') as pending,
+          exists(select from live where owner=u.id) as active
+          from (select id,login,name,kind,visible,avatar,bio,location,role,verification,blocked,buyer_only,created,updated::text as version
+            from users where ${where} order by created desc,id ${limit}) u
+          order by u.created desc,u.id`,
       ),
       (r) => (
         <>
           <Avatar r={r} />
-          <h3>
-            {r.name} · {r.role} · {r.verification}
-          </h3>
+          <h3>{r.name} · {r.role}</h3>
+          <p>
+            <strong>
+              {r.buyer_only ? "Buyer" : r.role !== "member" && !r.has_ads ? "Staff account"
+                : r.active ? "Active seller" : !r.has_ads ? "Registered seller · No listings yet"
+                : r.pending ? "Seller" : "Seller · No live listings"}
+            </strong>
+            {r.pending && " · Listing pending approval"}
+            {r.blocked && <strong> · Suspended account</strong>}
+          </p>
+          {!r.buyer_only && (r.role === "member" || r.has_ads || r.verification !== "None") && (
+            <p>{r.verification === "Verified" ? "Verified seller"
+              : r.verification === "Requested" ? "Verification requested"
+              : r.verification === "Declined" ? "Verification declined" : "Unverified"}</p>
+          )}
           {r.login} · {r.kind} · {date(r.created)} · {r.location}
           <p>{r.bio}</p>
           <div className="row">
