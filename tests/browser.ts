@@ -75,6 +75,19 @@ try {
         return image.currentSrc;
       })));
       assert.equal(new Set(photos).size, count, "Each category should have its own photo");
+      const sections = page.locator("footer details");
+      const opened = page.locator("footer details[open]");
+      assert.equal(await opened.count(), 0);
+      await sections.first().locator("summary").click();
+      assert.ok(await sections.first().locator("a").first().isVisible());
+      await sections.last().locator("summary").press("Enter");
+      assert.equal(await opened.count(), 1);
+      assert.ok(await page.isVisible("#popular"));
+      await page.setViewportSize({ width: 1024, height: 940 });
+      await page.waitForSelector("footer details:not([open])", { state: "detached" });
+      await page.setViewportSize({ width, height: 940 });
+      await page.waitForSelector("footer details[open]", { state: "detached" });
+      await page.evaluate(() => window.scrollTo(0, 0));
     }
     if (width > 800) {
       await page.hover("[data-dept=family]");

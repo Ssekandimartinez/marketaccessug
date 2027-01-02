@@ -1,6 +1,16 @@
 const find = (s, node = document) => node.querySelector(s);
 const searchToggle = find("#search-toggle");
 const compactHeader = matchMedia("(max-width:800px)");
+const compactFooter = matchMedia("(max-width:660px)");
+function layoutFooter() {
+  for (const group of document.querySelectorAll("footer details")) {
+    group.name = compactFooter.matches ? "footer" : "";
+    group.open = !compactFooter.matches;
+    group.querySelector("summary").tabIndex = compactFooter.matches ? 0 : -1;
+  }
+}
+compactFooter.addEventListener("change", layoutFooter);
+layoutFooter();
 for (const button of [find("#toggle"), searchToggle]) {
   if (!button) continue;
   const panel = document.getElementById(button.getAttribute("aria-controls"));

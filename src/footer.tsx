@@ -220,38 +220,41 @@ export function Footer({ seller }: { seller: boolean }) {
       <div className="wrap">
         <div role="navigation" aria-label="Footer" className="footer-columns">
           {Object.entries(groups).map(([name, items]) => (
-            <div key={name}>
-              <h3>{name}</h3>
+            <details key={name} open>
+              <summary>{name}</summary>
               {items.filter(item => item.href !== "/mobile" && (seller || item.href !== "/dashboard")).map((item) => (
                 <a key={item.label} href={item.href}>
                   {item.label}
                 </a>
               ))}
-            </div>
+            </details>
           ))}
         </div>
-        <div id="popular">
-          <a href="/popular-searches">
-            <strong>Popular searches</strong>
-          </a>
-          <a href="/other-categories">Other categories</a>
-          <a href="/partners">Partners</a>
-          {[
-            "Apartments",
-            "Cars",
-            "Sofas",
-            "Phones",
-            "Laptops",
-            "PS5",
-            "Wardrobes",
-          ].map((q) => (
-            <a key={q} href={"/listings?q=" + q}>
-              {q}
+        <details className="footer-searches" open>
+          <summary>Popular searches</summary>
+          <div id="popular">
+            <a href="/popular-searches">
+              <strong>Popular searches</strong>
             </a>
-          ))}
-          <a href="#top">Back to top ↑</a>
-        </div>
+            <a href="/other-categories">Other categories</a>
+            <a href="/partners">Partners</a>
+            {[
+              "Apartments",
+              "Cars",
+              "Sofas",
+              "Phones",
+              "Laptops",
+              "PS5",
+              "Wardrobes",
+            ].map((q) => (
+              <a key={q} href={"/listings?q=" + q}>
+                {q}
+              </a>
+            ))}
+          </div>
+        </details>
         <div className="copyright">
+          <a href="#top">Back to top ↑</a>
           © {new Date().getFullYear()} Market Access UG
         </div>
       </div>
