@@ -105,6 +105,7 @@ export function Layout({
           content={new URL(image || "/brand/favicon-512.png", url.origin).href}
         />
         <link rel="icon" href="/brand/favicon.ico" />
+        <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="stylesheet" href="/style.css" />
         {!path.startsWith("/admin") && <link rel="stylesheet" href="/market.css" />}
         {/^\/(dashboard|seller|business|businesses|demo-seller)(\/|$)/.test(path) && <link rel="stylesheet" href="/seller.css" />}
@@ -260,10 +261,11 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     check(r, "Sample unavailable.", 404);
     r.title = demoTitle(r);
     r.kind = parseInt(r.id,16)%3===0 ? "Business" : "Individual";
-    const saved = !!user && (await q(sql`select 1 from demo_favorites where owner=${user.id} and ad=${id}`)).length > 0;
-    const related = await q(
-      sql`select * from preview_listings where lower(category)=lower(${r.category}) and id<>${id} order by published desc,id limit 4`,
-    );
+    const [favorites, related] = await Promise.all([
+      user ? q(sql`select 1 from demo_favorites where owner=${user.id} and ad=${id}`) : [],
+      q(sql`select * from preview_listings where lower(category)=lower(${r.category}) and id<>${id} order by published desc,id limit 4`),
+    ]);
+    const saved = favorites.length > 0;
     return {
       title: r.title,
       description: money(r.price) + " - " + r.town,
@@ -277,13 +279,15 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
   if (["/favorites", "/settings", "/profile"].includes(path)) return dashboard(s, cats, route);
   if (route === "dashboard" || path === "/post") return dashboard(s, cats, id);
   if (!route) {
-    const featured = await q(
+    const [featured, recent, [settings]] = await Promise.all([
+      q(
         sql`select * from ${source} where sponsored order by published desc limit 4`,
       ),
-      recent = await q(
+      q(
         sql`select * from ${source} order by published desc,id limit ${catalog ? 36 : 12}`,
-      );
-    const [settings] = await q(sql`select * from settings`);
+      ),
+      q(sql`select demo from settings`),
+    ]);
     if (settings.demo) {
       const trials = await q(sql`select l.*,t.plan as trial,u.visible from trial_promotions t
         join live l on l.id=t.ad join users u on u.id=l.owner where t.ends>now()
@@ -388,9 +392,11 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     if (sub) p.set("sub", decodeURIComponent(sub));
     const cat = cats.find((x) => x.slug === p.get("category"));
     check(!id || cat, "Category unavailable.", 404);
-    const rows = await search(q, p, undefined, catalog),
-      title = cat?.name || "Browse listings";
-    const featured = id && !catalog ? await search(q, p, sql`sponsored`) : [];
+    const title = cat?.name || "Browse listings";
+    const [rows, featured] = await Promise.all([
+      search(q, p, undefined, catalog),
+      id && !catalog ? search(q, p, sql`sponsored`) : [],
+    ]);
     const select = (k: string, label: string, items: (string | Row)[]) => (
       <Select
         k={k}
@@ -577,15 +583,11 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       sql`select l.*,u.visible,u.created as joined,(select count(*) from events where ad=l.id and kind='View') as views from live l join users u on l.owner=u.id where l.id=${id}`,
     );
     check(r, "This listing is no longer available.", 404);
-    const related = await q(
-      sql`select * from live where category=${r.category} and id<>${id} order by published desc limit 4`,
-    );
-    const others = r.visible ? await q(sql`select * from live where owner=${r.owner} and id<>${id} order by published desc limit 4`) : [];
-    const [fav] = user
-      ? await q(
-          sql`select 1 from favorites where ad=${id} and owner=${user.id}`,
-        )
-      : [];
+    const [related, others, [fav]] = await Promise.all([
+      q(sql`select * from live where category=${r.category} and id<>${id} order by published desc limit 4`),
+      r.visible ? q(sql`select * from live where owner=${r.owner} and id<>${id} order by published desc limit 4`) : [],
+      user ? q(sql`select 1 from favorites where ad=${id} and owner=${user.id}`) : [],
+    ]);
     return {
       title: r.title,
       description: money(r.price) + " - " + r.description.slice(0, 150),

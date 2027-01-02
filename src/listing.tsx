@@ -55,7 +55,7 @@ function Photos({ r }: Props) {
           target="_blank"
           rel="noopener"
         >
-          <img itemProp="image" src={images[0]} alt={r.title} />
+          <img fetchPriority="high" itemProp="image" src={images[0]} alt={r.title} />
         </a>
         {(r.sponsored || r.demo) && (
           <b className="photo-tag">{r.sponsored ? "Spotlight" : "Demo"}</b>
@@ -85,7 +85,7 @@ function Photos({ r }: Props) {
               data-crop={zoom ? i : 0}
               aria-label={zoom && i ? "Close-up " + i : "Photo " + (i + 1)}
             >
-              <img src={src} alt="" />
+              <img loading="lazy" fetchPriority="low" src={src} alt="" />
               {zoom && i > 0 && <small>Close-up</small>}
             </button>
           ))}

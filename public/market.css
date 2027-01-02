@@ -1049,3 +1049,11 @@ body.market .ad-page .ad-layout .ad-tools .ad-share :is(a, button):hover {
 .ad-share :is(p, span, textarea) { grid-column: 1 / -1; margin: 0; }
 .ad-share textarea { min-height: 80px; min-width: 0; }
 .ad-share [hidden], .ad-share span:empty { display: none !important; }
+
+.market-search .quick.post-ad {
+  width: max-content;
+  flex-shrink: 0;
+}
+a, button, input[type="submit"], summary {
+  touch-action: manipulation;
+}

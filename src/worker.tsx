@@ -94,11 +94,16 @@ app.all("*", async (c) => {
   const q: Query =
     c.env.LOCAL || (async (query) => (await db!.execute(query)).rows);
   const sid = getCookie(c, "session");
-  const [user] = sid
-    ? await q(
-        sql`select u.* from users u join tokens t on t.owner=u.id where t.key=${await digest(sid)} and t.expires>now() and t.purpose='session' and not blocked`,
-      )
-    : [];
+  const isPage = (method === "GET" || method === "HEAD") && !path.startsWith("/media/") && !path.startsWith("/api/") && path !== "/sitemap.xml";
+  const unread = isPage ? sql`, (select count(*)::int from listing_messages where recipient=u.id and read_at is null) as unread` : sql.raw("");
+  const [[user], cats] = await Promise.all([
+    sid
+      ? digest(sid).then(key => q(
+          sql`select u.*${unread} from users u join tokens t on t.owner=u.id where t.key=${key} and t.expires>now() and t.purpose='session' and not blocked`,
+        ))
+      : [],
+    isPage ? q(sql`select * from categories where enabled order by pos,name`) : [],
+  ]);
   const state: State = { q, c, url, user };
   if (path === "/api/sellers" && c.req.method === "GET") {
     if (!url.searchParams.get("q")?.trim()) return c.json([]);
@@ -185,13 +190,6 @@ app.all("*", async (c) => {
     c.header("X-Robots-Tag", "noindex");
     if (!user) return c.redirect("/login?next=" + encodeURIComponent(path.split("/").slice(0,3).join("/")));
   }
-  if (user) {
-    const [counts] = await q(sql`select count(*)::int unread from listing_messages where recipient=${user.id} and read_at is null`);
-    user.unread = counts.unread;
-  }
-  const cats = await q(
-    sql`select c.*, (select count(*)::int from live where category=c.slug) as n from categories c where enabled order by pos,name`,
-  );
   const result = await page(state, cats);
   const stream = await renderToReadableStream(
     <Layout state={state} cats={cats} {...result} />,

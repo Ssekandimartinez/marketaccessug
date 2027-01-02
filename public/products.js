@@ -32,18 +32,24 @@
     };
     return img;
   };
+  let selection = 0;
   function show([title, keys, listingKey]) {
     get("dialog h2").textContent = title;
     get(".product-listing").href = "/sample/" + listingKey + "-ab00-4000-8000-000000000001";
     const thumbs = get(".product-thumbs");
     photo.alt = title;
     function select(key) {
-      photo.src = url(key, "original");
-      photo.onerror = () => {
-        photo.onerror = null;
-        photo.src = url(key);
+      const request = ++selection;
+      const original = new Image();
+      const link = get("dialog a");
+      photo.src = url(key);
+      original.onload = () => {
+        if (request === selection) photo.src = original.src;
       };
-      get("dialog a").href = photo.src;
+      original.onerror = () => {
+        if (request === selection) link.href = photo.src;
+      };
+      link.href = original.src = url(key, "original");
       Array.from(thumbs.children).forEach((b, i) =>
         b.setAttribute("aria-pressed", String(keys[i] === key)),
       );
@@ -108,13 +114,13 @@
     render(page + 1);
     category.scrollIntoView({ block: "center" });
   };
-  async function change() {
+  async function change(initialItems) {
     category.disabled = search.disabled = prev.disabled = next.disabled = true;
     search.value = "";
     status.textContent = "Loading products...";
     grid.replaceChildren();
     try {
-      items = (await load(category.value)).map(([title, keys]) => {
+      items = (initialItems ?? await load(category.value)).map(([title, keys]) => {
         const id = keys[0], cover = covers[id];
         const ordered = cover ? [cover, ...keys.filter(k => k !== cover)] : keys;
         return [guides[id] || title, ordered, id];
@@ -129,8 +135,11 @@
     }
   }
   try {
-    const groups = await load("index");
-    [covers, guides] = await Promise.all([load("covers"), load("size-guides")]);
+    const [groups, coverMap, guideMap, first] = await Promise.all([
+      load("index"), load("covers"), load("size-guides"), load("0").catch(() => null),
+    ]);
+    covers = coverMap;
+    guides = guideMap;
     groups.forEach(({ name, count }, i) =>
       category.add(
         new Option(
@@ -139,8 +148,8 @@
         ),
       ),
     );
-    category.onchange = change;
-    await change();
+    category.onchange = () => change();
+    await change(first);
   } catch {
     status.textContent = "Could not load the catalog. Refresh to try again.";
   }

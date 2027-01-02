@@ -324,7 +324,7 @@ export function Hero({
             </>}
           </div>
         </details>
-        <a className="quick" href="/post" style={{ width: "max-content", flexShrink: 0 }}>
+        <a className="quick post-ad" href="/post">
           <Plus size={22} />
           Post an Ad
         </a>
