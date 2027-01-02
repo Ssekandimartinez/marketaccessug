@@ -188,6 +188,8 @@ test("marketplace integration", async () => {
       phone: "0700000000",
       whatsapp: "0770000001",
       instagram: "@demo_shop",
+      tiktok: "https://www.tiktok.com/@demo_shop?lang=en",
+      youtube: "@demo-shop",
       facebook: "Demo.Shop",
       district: "Kampala",
       town: "Central",
@@ -196,12 +198,16 @@ test("marketplace integration", async () => {
     await req("/api/save", { ...ad, instagram: "bad/link" }, 400);
     await req("/api/save", { ...ad, facebook: "https://facebook.com.example.org/demo" }, 400);
     await req("/api/save", { ...ad, instagram: "https://www.instagram.com/reel/abc123/" }, 400);
+    await req("/api/save", { ...ad, tiktok: "https://tiktok.com.evil.org/@shop" }, 400);
+    await req("/api/save", { ...ad, youtube: "https://youtube.com/watch?v=123" }, 400);
     await req("/api/save", { ...ad, whatsapp: "123" }, 400);
     await req("/api/save", { ...ad, price: "-2" }, 400);
     await req("/api/save", { ...ad, intent: "draft", noWhatsApp: "on",
       instagram: "https://www.instagram.com/demo_shop/?igsh=abc",
       facebook: "https://m.facebook.com/profile.php?id=123456789&ref=share" });
     const [{ contact }] = await sql("select specs->'_contact' as contact from ads");
+    assert.equal(contact.tiktok, "https://www.tiktok.com/@demo_shop");
+    assert.equal(contact.youtube, "https://www.youtube.com/@demo-shop");
     assert.equal(contact.instagram, "https://www.instagram.com/demo_shop/");
     assert.equal(contact.facebook, "https://www.facebook.com/profile.php?id=123456789");
     assert.equal((await sql("select specs->'_contact'->'whatsapp' as active from ads"))[0].active, false);
@@ -321,6 +327,8 @@ test("marketplace integration", async () => {
     assert.match(await req(thread), /after lunch/);
     const listingHtml = await req("/listing/" + id);
     assert.ok(listingHtml.includes("https://wa.me/256770000001"));
+    assert.ok(listingHtml.includes("https://www.tiktok.com/@demo_shop"));
+    assert.ok(listingHtml.includes("https://www.youtube.com/@demo-shop"));
     assert.ok(listingHtml.includes("https://www.instagram.com/demo_shop/"));
     assert.ok(listingHtml.includes("https://www.facebook.com/Demo.Shop"));
     assert.ok(!listingHtml.includes("_contact"));
@@ -384,6 +392,10 @@ test("marketplace integration", async () => {
       )[0].v,
       status: "Verified",
     });
+    assert.match(await req("/businesses?q=esTE"), /<h3>Tester/);
+    assert.match(await req("/businesses?q=zzzzz"), /No matching sellers/);
+    assert.match(await req("/api/sellers?q=esTE"), /"name":"Tester"/);
+    assert.match(await req("/listings?q=esTE"), /Blue phone/);
     assert.match(await req("/admin/sellers"), /Active seller[^]*?Verified seller/);
     assert.match(
       await req(

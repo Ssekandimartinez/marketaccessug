@@ -1,6 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 import { photoStore } from "./cloudinary";
-import { socialLink } from "./social";
+import { platforms, socialLink } from "./social";
 import { recoverySender } from "./recovery";
 import { audiences, tasks, outcomes } from "./survey";
 import { plans } from "./promotions";
@@ -413,16 +413,17 @@ export async function action(s: State, a: string) {
     );
     const alternate = on("noWhatsApp") ? "" : opt("whatsapp");
     check(!alternate || phone(alternate), "Enter a valid Ugandan WhatsApp number.");
-    const ig = opt("instagram", 2048), fb = opt("facebook", 2048);
-    const instagram = socialLink("instagram", ig);
-    const facebook = socialLink("facebook", fb);
-    check(!ig || instagram, "Enter an Instagram profile link or username.");
-    check(!fb || facebook, "Enter a Facebook profile or page link, or a username.");
+    const profiles = Object.fromEntries(platforms.map(([key, label]) => {
+      const input = opt(key, 2048);
+      const link = socialLink(key, input);
+      check(!input || link, "Enter a valid " + label + " profile link or handle.");
+      return [key, link];
+    }));
     const specs = JSON.stringify({
       ...Object.fromEntries(cat.attrs.map((k: string) => [k, opt("spec." + k)])),
       _contact: {
         whatsapp: on("noWhatsApp") ? false : normalize(alternate || tel),
-        alternate: alternate && normalize(alternate), instagram, facebook,
+        alternate: alternate && normalize(alternate), ...profiles,
       },
     });
     const keys = await images("images", id);

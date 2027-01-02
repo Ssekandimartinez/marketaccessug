@@ -1,3 +1,4 @@
+import { platforms } from "./social";
 import { historyPanel, promotions } from "./promotions";
 import { sql } from "drizzle-orm";
 import {
@@ -178,23 +179,18 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
         />
         <p>
           WhatsApp uses your public telephone unless you enter another Ugandan
-          number. Paste your full social profile links or enter usernames.
-          Buyers can open these public links from your listing.
+          number.
         </p>
-        <Field
-          k="instagram"
-          optional
-          max={2048}
-          label="Instagram profile link or username (optional)"
-          value={r?.specs?._contact?.instagram}
-        />
-        <Field
-          k="facebook"
-          optional
-          max={2048}
-          label="Facebook link or username (optional)"
-          value={r?.specs?._contact?.facebook}
-        />
+        <strong>Social profiles (optional)</strong>
+        <p>
+          Add public links or @handles so buyers can see your products and work
+          and message you where messaging is available.
+        </p>
+        {platforms.map(([key, label]) => (
+          <Field key={key} k={key} optional max={2048}
+            label={label + " link or handle"}
+            value={r?.specs?._contact?.[key]} />
+        ))}
       </fieldset>
       <fieldset id="ad-step-8" tabIndex={-1}>
         <legend>8. Preview and submit</legend>
