@@ -1017,6 +1017,7 @@ main.testing-survey { max-width: 680px; margin: 32px auto; }
   font-weight: 700;
   color: inherit;
 }
+.posting-guide > p { margin: 0 16px 16px }
 .posting-guide ol { margin: 0 16px 16px 0; padding-left: 40px }
 .posting-guide li + li { margin-top: 12px }
 .posting-guide li::marker { font-weight: 700 }

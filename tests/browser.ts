@@ -77,7 +77,8 @@ try {
       await shortcuts.getByText("How to post an ad").click();
       await page.locator(".posting-guide li").last().waitFor();
       assert.equal(await page.locator(".posting-guide li").count(), 8);
-      await page.locator('main a[href="/post"]').waitFor();
+      const postLinks = page.locator('main a[href="/post"]');
+      assert.deepEqual(await postLinks.allTextContents(), ["Advertise", "Post an Ad →"]);
       await fits();
       await page.goto("/");
     }

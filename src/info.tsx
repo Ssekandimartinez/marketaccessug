@@ -37,6 +37,12 @@ export function PostingGuide({ links = false, expanded = false }: { links?: bool
   return (
     <details className="posting-guide" open={expanded}>
       <summary>How to post an ad</summary>
+      <p>
+        Choose {expanded ? <a href="/post">Advertise</a> : <strong>Advertise</strong>} or{" "}
+        <strong>Post an Ad</strong> to open the same form. On mobile, tap{" "}
+        <strong>Advertise</strong> in the bottom menu.
+        {expanded && " Sign in or register, then enter your seller code if prompted."}
+      </p>
       <ol>
         {steps.map(([title, tip], index) => (
           <li key={title}>
@@ -69,7 +75,6 @@ export function info({ url, c }: State): Result {
         <main className="narrow">
           <section className="panel">
             <h1>How to post an ad</h1>
-            <p>Choose Post an Ad and sign in or register. If prompted, enter your seller code to verify your account.</p>
             <PostingGuide expanded />
             <a href="/post">Post an Ad →</a>
           </section>
