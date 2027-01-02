@@ -63,7 +63,9 @@ try {
     await page.goto("/");
     await fits();
     if (width === 320) {
-      await page.locator(".phone-links").getByText("How to sell").click();
+      const shortcuts = page.locator(".phone-links");
+      assert.equal(await shortcuts.getByText("How to sell").getAttribute("href"), "/faq");
+      await shortcuts.getByText("How to post an ad").click();
       await page.locator(".posting-guide li").last().waitFor();
       assert.equal(await page.locator(".posting-guide li").count(), 8);
       await page.locator('main a[href="/post"]').waitFor();

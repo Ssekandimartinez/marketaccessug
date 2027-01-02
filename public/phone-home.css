@@ -113,6 +113,9 @@
     font: 600 12px Inter;
     min-height: 36px;
   }
+  .phone-links .posting-shortcut {
+    grid-column: 1 / -1;
+  }
   .phone-links svg {
     width: 18px;
     height: 18px;

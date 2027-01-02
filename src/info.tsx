@@ -62,13 +62,13 @@ export function info({ url, c }: State): Result {
     forgot: "Forgot password",
     reset: "Reset password",
   };
-  if (page === "how-to-sell")
+  if (page === "how-to-post-an-ad" || page === "how-to-sell")
     return {
-      title: "How to sell",
+      title: "How to post an ad",
       body: (
         <main className="narrow">
           <section className="panel">
-            <h1>How to sell</h1>
+            <h1>How to post an ad</h1>
             <p>Choose Post an Ad and sign in or register. If prompted, enter your seller code to verify your account.</p>
             <PostingGuide expanded />
             <a href="/post">Post an Ad →</a>
