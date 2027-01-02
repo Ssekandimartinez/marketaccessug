@@ -70,7 +70,7 @@ const groups: Record<string, Entry[]> = {
     {
       href: "/faq",
       label: "FAQ",
-      body: "How do I contact a seller? Open an ad and use the contact options shown there.\nWhy is my ad missing? New and edited ads go through review. Check your dashboard for the current status.\nHow long does an ad run? Standard ads expire after 30 days.",
+      body: "How do I contact a seller? Open an ad and use the contact options shown there.\nWhy is my ad missing? New and edited ads go through review. Check your dashboard for the current status.\nHow long does an ad run? Standard ads have no time limit.",
       action: ["/dashboard/listings", "Manage my listings"],
     },
     { href: "/safety", label: "Safety tips" },

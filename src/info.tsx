@@ -278,8 +278,8 @@ export function info({ url, c }: State): Result {
               </p>
               <h3>Review and enforcement</h3>
               <p>
-                Standard ads are initially free, limited to five active per
-                seller for 30 days each. Edits require fresh review. We may
+                Standard ads are free, limited to five active per
+                seller. Edits require fresh review. We may
                 reject, remove or request changes to ads and suspend accounts
                 for abuse or safety concerns. Contact support with the ad
                 reference to request review.
@@ -328,8 +328,8 @@ export function info({ url, c }: State): Result {
               </p>
               <h3>Retention and control</h3>
               <p>
-                Ads expire after 30 days. Expiry and account deactivation hide
-                content but do not erase records. Retention periods for images,
+                Deactivating your account hides
+                content but does not erase records. Retention periods for images,
                 backups, messages and audit records need approval before launch.
                 Some records may be needed for disputes and security.
               </p>

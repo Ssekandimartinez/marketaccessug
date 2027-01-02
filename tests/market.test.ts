@@ -290,7 +290,7 @@ test("marketplace integration", async () => {
     await sql("update users set kind='Individual' where id=$1", [u.id]);
     cookie = admin;
     assert.equal(
-      (await sql("select expires=published+interval '30 days' ok from ads"))[0]
+      (await sql("select expires='infinity'::timestamptz ok from ads"))[0]
         .ok,
       true,
     );

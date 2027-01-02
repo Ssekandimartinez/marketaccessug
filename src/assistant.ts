@@ -17,7 +17,7 @@ const topics = [
   [
     "My listings",
     "/dashboard/listings",
-    "New and edited ads go through review. Check the status in your dashboard. Standard ads expire after 30 days.",
+    "New and edited ads go through review. Check the status in your dashboard. Standard ads have no time limit.",
     "missing pending approval rejected edit remove pause manage expired duration long renew delete",
   ],
   [

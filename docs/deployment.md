@@ -69,3 +69,5 @@ No deployment, provider resource creation, quota alert, custom domain, GitHub pu
 8. Supply official business email, phone, optional address, genuine social links, domain if desired and approved ownership details. Obtain Ugandan legal review of privacy and terms, verification procedures, processor locations, complaints and retention. Resolve security.md gates. Supply a private GitHub target and authorized access before pushing. Never publish the data or .work folders.
 
 Apply db/013.sql in a single transaction after migration 012 and before releasing seller account deletion. It grants market_runtime access to the deletion function without granting general table deletion privileges.
+
+Apply db/015.sql as the table owner in one transaction to remove automatic expiry for new approvals and currently active ads. Previously expired ads stay offline.

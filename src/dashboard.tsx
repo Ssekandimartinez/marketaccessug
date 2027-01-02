@@ -93,7 +93,7 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
     <Form a="save" id={key} cls="panel editor">
       <h2>{r ? "Edit listing" : "Post an Ad"}</h2>
       <p>
-        Free for 30 days after approval. Editing removes an ad from public view
+        Posting is free. Editing removes an ad from public view
         until reviewed.
       </p>
       {!r && <PostingGuide links />}

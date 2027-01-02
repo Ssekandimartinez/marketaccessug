@@ -9,13 +9,13 @@ export const plans = [
 
 export async function promotions(s: State, owner?: Row) {
   const [settings] = await s.q(sql`select demo from settings where id=1`);
-  const ads = owner && settings.demo ? await s.q(sql`select id,title,expires from live l
+  const ads = owner && settings.demo ? await s.q(sql`select id,title from live l
     where owner=${owner.id} and not exists (select 1 from trial_promotions t where t.ad=l.id and t.ends>now())
     order by published desc`) : [];
   return (
     <section className="panel">
       <h2>Free promotions</h2>
-      <p>Promotions are free during our launch. Featured listings rotate while demo mode is on. A promotion ends early if the listing expires or leaves public view.</p>
+      <p>Promotions are free during our launch. Featured listings rotate while demo mode is on. A promotion ends early if the listing leaves public view.</p>
       {plans.map(plan => (
         <section className="panel" key={plan.name}>
           <h3>{plan.name} · {plan.days} days</h3>
@@ -30,7 +30,7 @@ export async function promotions(s: State, owner?: Row) {
               <label>Choose a listing
                 <select required name="id" defaultValue="">
                   <option disabled value="">Select an active listing</option>
-                  {ads.map(ad => <option key={ad.id} value={ad.id}>{ad.title} · expires {date(ad.expires)}</option>)}
+                  {ads.map(ad => <option key={ad.id} value={ad.id}>{ad.title}</option>)}
                 </select>
               </label>
               <label className="tick"><input type="checkbox" required name="confirm" /> Show this listing publicly as a featured ad</label>
