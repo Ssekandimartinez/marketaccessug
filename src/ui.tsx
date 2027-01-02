@@ -214,7 +214,7 @@ export function Categories({
     <div className={phone ? "phone-cats" : "categories"}>
       {cats.map((r) => {
         const Icon = icons[r.slug] || LayoutGrid;
-        const photo = phone && categoryPhotos[r.slug];
+        const photo = phone && (categoryPhotos[r.slug] ?? categoryPhotos.other);
         return (
           <a
             key={r.slug}
@@ -607,6 +607,12 @@ const categoryPhotos: Record<string, string> = {
   services: "tools",
   swap: "gift",
   lessons: "study",
+  agriculture: "produce",
+  construction: "build",
+  "beauty-care": "beauty",
+  sports: "football",
+  "office-business": "office",
+  other: "boxes",
 };
 function Artwork({ slug }: { slug: string }) {
   const photo = categoryPhotos[slug];

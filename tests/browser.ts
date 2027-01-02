@@ -63,6 +63,19 @@ try {
     await page.goto("/");
     await fits();
     await page.screenshot({ path: ".work/home" + width + ".png" });
+    if (width <= 600) {
+      const categories = page.locator(".phone-cats a");
+      const count = await categories.count();
+      assert.ok(count > 0);
+      const photos = await categories.evaluateAll(async links => Promise.all(links.map(async link => {
+        const image = link.querySelector("img");
+        if (!image) throw new Error("Missing category photo for " + link.textContent);
+        image.loading = "eager";
+        await image.decode();
+        return image.currentSrc;
+      })));
+      assert.equal(new Set(photos).size, count, "Each category should have its own photo");
+    }
     if (width > 800) {
       await page.hover("[data-dept=family]");
       assert.ok(await page.isVisible("[data-menu=family]"));
