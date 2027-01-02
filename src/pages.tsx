@@ -625,7 +625,6 @@ function PhoneHome({ cats, user }: { cats: Row[]; user: State["user"] }) {
       <input name="q" type="search" aria-label="Keyword" placeholder="Search" />
       <button aria-label="Find"><Search size={20} /></button>
     </form>
-    <p className="home-tagline">Discover great deals across Uganda.</p>
     <div className="phone-home phone-browse">
       <div className="phone-links">
         <button type="button" aria-haspopup="dialog" aria-controls="market-help"><MessageSquareText />Ask Amani</button>
@@ -635,6 +634,7 @@ function PhoneHome({ cats, user }: { cats: Row[]; user: State["user"] }) {
       </div>
       <Categories cats={cats} phone />
     </div>
+    <p className="home-tagline">Discover great deals across Uganda.</p>
     <div className="phone-home" id="phone-feed">
       <strong>Just arrived</strong>
       <button aria-label="List view" aria-pressed="false"><List size={20} /></button>
