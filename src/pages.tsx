@@ -628,7 +628,7 @@ function PhoneHome({ cats, user }: { cats: Row[]; user: State["user"] }) {
     <div className="phone-home phone-browse">
       <div className="phone-links">
         <button type="button" aria-haspopup="dialog" aria-controls="market-help"><MessageSquareText />Ask Amani</button>
-        <a href="/faq"><BadgeHelp />How to sell</a>
+        <a href="/how-to-sell"><BadgeHelp />How to sell</a>
         <a href="/categories/jobs"><BriefcaseBusiness />Find a job</a>
         <a href="/safety"><ShieldCheck />Buying safely</a>
       </div>

@@ -23,6 +23,32 @@ export function Password({ optional = false }) {
     </>
   );
 }
+export function PostingGuide({ links = false, expanded = false }: { links?: boolean; expanded?: boolean }) {
+  const steps = [
+    ["Choose a category", "Pick the closest match, then choose a subcategory."],
+    ["Describe your offer", "Use a specific title like \"Samsung Galaxy A14, 64 GB\". Mention what is included and any faults."],
+    ["Add specifications", "Select the condition. Fill in any details you know, such as storage or colour."],
+    ["Set a price", "Enter the amount in UGX, such as 350000. Choose Fixed or Negotiable."],
+    ["Upload photos", "Add 1 to 8 of your own photos. Show the whole item in daylight and take close-ups of any damage."],
+    ["Add your location", "Enter the district and town where buyers can find the item."],
+    ["Check your contact details", "Use a phone number you are happy to share publicly. You can hide WhatsApp."],
+    ["Preview and submit", "Choose Preview to check your ad, then Submit for review. Choose Save draft to finish later."],
+  ];
+  return (
+    <details className="posting-guide" open={expanded}>
+      <summary>How to post an ad</summary>
+      <ol>
+        {steps.map(([title, tip], index) => (
+          <li key={title}>
+            {links ? <a href={`#ad-step-${index + 1}`}>{title}</a> : <strong>{title}</strong>}
+            <div>{tip}</div>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 export function info({ url, c }: State): Result {
   const page = url.pathname.slice(1),
     p = url.searchParams;
@@ -36,6 +62,20 @@ export function info({ url, c }: State): Result {
     forgot: "Forgot password",
     reset: "Reset password",
   };
+  if (page === "how-to-sell")
+    return {
+      title: "How to sell",
+      body: (
+        <main className="narrow">
+          <section className="panel">
+            <h1>How to sell</h1>
+            <p>Choose Post an Ad and sign in or register. If prompted, enter your seller code to verify your account.</p>
+            <PostingGuide expanded />
+            <a href="/post">Post an Ad →</a>
+          </section>
+        </main>
+      ),
+    };
   const guide = guides.get(page);
   if (guide)
     return {

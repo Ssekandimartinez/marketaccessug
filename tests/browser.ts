@@ -62,6 +62,14 @@ try {
     await page.setViewportSize({ width, height: width === 568 ? 320 : 940 });
     await page.goto("/");
     await fits();
+    if (width === 320) {
+      await page.locator(".phone-links").getByText("How to sell").click();
+      await page.locator(".posting-guide li").last().waitFor();
+      assert.equal(await page.locator(".posting-guide li").count(), 8);
+      await page.locator('main a[href="/post"]').waitFor();
+      await fits();
+      await page.goto("/");
+    }
     const tagline = await page.getByText("Discover great deals across Uganda.", { exact: true }).boundingBox();
     assert.ok(tagline);
     if (width <= 600) {
