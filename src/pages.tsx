@@ -341,7 +341,6 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
                 <div>
                   <h2>What can you offer?</h2>
                   <p>Sell a camera, rent out a room or teach guitar. Find people across Uganda looking for what you offer.</p>
-                  <span>Free for 30 days after approval</span>
                 </div>
                 <form action="/post">
                   <input name="title" maxLength={110} aria-label="Ad title" placeholder="What are you offering?" />
