@@ -625,10 +625,6 @@ meter {
     height: 68px;
     gap: 5px;
   }
-  header .brand {
-    width: 140px;
-    transform: scale(1.32);
-  }
   header .btn {
     font-size: 13px;
     padding: 9px;
@@ -734,9 +730,15 @@ header .wrap {
   height: 92px;
   position: relative;
 }
+header .wrap > a:first-child {
+  min-width: 0;
+  flex: 0 1 clamp(200px, 58vw, 244px);
+}
 header .brand {
-  width: 238px;
+  width: 100%;
+  aspect-ratio: 840 / 270;
   transform: none;
+  content: url(/brand/market-access-header-logo.svg#paper);
 }
 #nav,
 .welcome-actions {
@@ -1143,17 +1145,21 @@ footer a:hover {
 }
 @media (max-width: 800px) {
   header .wrap {
-    height: 64px;
+    height: auto;
+    padding-block: 6px;
     justify-content: flex-start;
-    gap: 18px;
+    gap: clamp(4px, 2vw, 16px);
   }
-  header .brand {
-    width: 36px;
-    content: url(/brand/market-access-icon.svg);
+  header .wrap > a:first-child {
+    margin-inline: auto;
   }
   #toggle,
   #search-toggle {
     display: flex;
+    flex: 0 0 44px;
+    min-height: 44px;
+    justify-content: center;
+    align-items: center;
     order: 0;
     background: white;
     color: var(--navy);
@@ -1161,9 +1167,6 @@ footer a:hover {
   }
   #toggle {
     order: -1;
-  }
-  #search-toggle {
-    margin-left: auto;
   }
   #nav,
   .welcome,

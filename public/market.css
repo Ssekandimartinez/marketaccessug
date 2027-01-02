@@ -928,23 +928,6 @@ main.testing-survey { max-width: 680px; margin: 32px auto; }
 #visit-feedback [role=status]:empty { display: none; }
 
 @media (max-width: 800px) {
-  header .wrap > a:first-child {
-    margin-inline: auto;
-  }
-  header .wrap .brand {
-    object-position: center;
-    transform: translateX(12%);
-    content: normal;
-    width: min(48vw, 190px);
-    height: auto;
-  }
-  header #search-toggle { margin-left: 0; }
-  header :is(#toggle, #search-toggle) {
-    width: 44px;
-    min-height: 44px;
-    justify-content: center;
-    align-items: center;
-  }
   body.market main:has(.home-ad) {
     width: 100%;
     padding: 14px clamp(12px, 3.5vw, 20px) 64px;
