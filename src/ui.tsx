@@ -214,6 +214,7 @@ export function Categories({
     <div className={phone ? "phone-cats" : "categories"}>
       {cats.map((r) => {
         const Icon = icons[r.slug] || LayoutGrid;
+        const photo = phone && categoryPhotos[r.slug];
         return (
           <a
             key={r.slug}
@@ -222,7 +223,11 @@ export function Categories({
             href={"/discover/" + r.slug}
           >
             <i>
-              <Icon size={28} strokeWidth={1.85} />
+              {photo ? (
+                <img src={"/catalog/" + photo + ".webp"} alt="" loading="lazy" />
+              ) : (
+                <Icon size={28} strokeWidth={1.85} />
+              )}
             </i>
             {r.name}
           </a>
