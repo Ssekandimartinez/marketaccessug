@@ -9,7 +9,7 @@ import { inbox } from "./inbox";
 import { ListingDetail } from "./listing";
 import { Footer, directory } from "./footer";
 import { sql } from "drizzle-orm";
-import { House, Bookmark, SquarePlus, MessageSquareText, ShieldCheck, BriefcaseBusiness, BadgeHelp, List, Menu, UserRound, Heart, X, CircleCheck, Search } from "lucide-react";
+import { House, Bookmark, SquarePlus, MessageSquareText, ShieldCheck, BriefcaseBusiness, BadgeHelp, Menu, UserRound, Heart, X, CircleCheck, Search } from "lucide-react";
 import {
   type State,
   digest,
@@ -29,6 +29,7 @@ import {
   Cards,
   Sellers,
   Demo,
+  ArrivalsHeading,
 
   Select,
   Field,
@@ -321,7 +322,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
               <Demo signedIn={!!user} />
             ) : (
               <>
-                <Head href="/listings?sort=new" label={total ? "Browse all " + total.toLocaleString("en") + " listings" : undefined}>Just arrived</Head>
+                <ArrivalsHeading total={total} />
                 <Cards
                   signedIn={!!user}
                   rows={recent}
@@ -633,11 +634,6 @@ function PhoneHome({ cats, user }: { cats: Row[]; user: State["user"] }) {
         <a href="/safety"><ShieldCheck />Buying safely</a>
       </div>
       <Categories cats={cats} phone />
-    </div>
-    <p className="home-tagline">Discover great deals across Uganda.</p>
-    <div className="phone-home" id="phone-feed">
-      <strong>Just arrived</strong>
-      <button aria-label="List view" aria-pressed="false"><List size={20} /></button>
     </div>
     <div className="phone-home phone-tabs" role="navigation" aria-label="Marketplace">
       <a href="#top" aria-current="page"><House />Home</a>

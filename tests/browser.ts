@@ -72,13 +72,12 @@ try {
     }
     const tagline = await page.getByText("Discover great deals across Uganda.", { exact: true }).boundingBox();
     assert.ok(tagline);
+    const feed = await page.locator(".home-tagline + #phone-feed").boundingBox();
+    assert.ok(feed && tagline.y + tagline.height <= feed.y);
+    assert.equal(await page.getByText("Just arrived", { exact: true }).count(), 1);
     if (width <= 600) {
       const categories = await page.locator(".phone-cats").boundingBox();
-      const feed = await page.locator("#phone-feed").boundingBox();
       assert.ok(categories && categories.y + categories.height <= tagline.y);
-      assert.ok(feed && tagline.y + tagline.height <= feed.y);
-    } else {
-      assert.ok(tagline.y >= 0 && tagline.y + tagline.height <= 940);
     }
     await page.screenshot({ path: ".work/home" + width + ".png" });
     if (width <= 600) {

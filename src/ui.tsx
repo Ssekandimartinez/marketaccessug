@@ -29,6 +29,7 @@ import {
   BriefcaseBusiness,
   Wrench,
   LayoutGrid,
+  List,
   MapPin,
   ArrowUpRight,
   Plus,
@@ -534,6 +535,21 @@ export function Avatar({ r }: { r: Row }) {
   );
 }
 
+export function ArrivalsHeading({ total }: { total?: number }) {
+  return (
+    <>
+      <p className="home-tagline">Discover great deals across Uganda.</p>
+      <div className="row spread" id="phone-feed">
+        <h2>Just arrived</h2>
+        {total !== undefined && (
+          <a href="/listings?sort=new">{total ? "Browse all " + total.toLocaleString("en") + " listings" : "View all"} →</a>
+        )}
+        <button className="phone-home" aria-label="List view" aria-pressed="false"><List size={20} /></button>
+      </div>
+    </>
+  );
+}
+
 export function Demo({ signedIn }: { signedIn: boolean }) {
   const examples = [
     ["Automatic car, petrol", 32500000, "vehicles", "hatchback"],
@@ -558,10 +574,7 @@ export function Demo({ signedIn }: { signedIn: boolean }) {
     <>
       {["In the spotlight", "Just arrived"].map((title, j) => (
         <section key={title} className={j ? "" : "showcase"}>
-          <div className="row spread">
-            <h2>{title}</h2>
-            {!j && <a href="/post">Place your ad here</a>}
-          </div>
+          {j ? <ArrivalsHeading /> : <Head href="/post" label="Place your ad here">{title}</Head>}
           <Cards signedIn={signedIn} rows={examples.map(([title, price, demoCategory, photo], i) => ({
             id: "example-" + i, title, price, demoCategory, demo: true,
             images: ["/catalog/" + photo + ".webp"],

@@ -85,10 +85,6 @@
     color: #112d50;
     border: 0;
   }
-  #phone-feed strong {
-    color: inherit;
-    font: 650 18px Inter;
-  }
   .phone-search button svg {
     position: static;
     margin: 0;
@@ -199,14 +195,24 @@
   }
   #phone-feed {
     display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
     align-items: center;
     justify-content: space-between;
     background: transparent;
-    padding: 16px 4vw 10px;
+    padding: 0;
     scroll-margin-top: 76px;
     font-size: 18px;
   }
+  #phone-feed h2 {
+    white-space: nowrap;
+  }
+  #phone-feed a {
+    font-size: 12px;
+    text-align: right;
+  }
   #phone-feed button {
+    flex-shrink: 0;
     background: var(--paper);
     color: inherit;
     border: 0;
