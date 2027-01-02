@@ -62,8 +62,17 @@ try {
     await page.setViewportSize({ width, height: width === 568 ? 320 : 940 });
     await page.goto("/");
     await fits();
-    if (width === 320) {
-      const shortcuts = page.locator(".phone-links");
+    const shortcuts = page.locator(".phone-links");
+    assert.deepEqual(await shortcuts.locator(":scope > :visible").allTextContents(), [
+      "Ask Amani", "How to sell", "Find a job", "Buying safely", "How to post an ad",
+    ]);
+    if (width > 600) {
+      assert.equal(await page.locator(".phone-cats").isVisible(), false);
+      await shortcuts.getByText("Ask Amani").click();
+      await page.locator("#market-help[open]").waitFor();
+      await page.keyboard.press("Escape");
+    }
+    if (width === 320 || width === 768 || width === 1440) {
       assert.equal(await shortcuts.getByText("How to sell").getAttribute("href"), "/faq");
       await shortcuts.getByText("How to post an ad").click();
       await page.locator(".posting-guide li").last().waitFor();

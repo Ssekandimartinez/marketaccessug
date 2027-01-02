@@ -1,6 +1,64 @@
 .phone-home {
   display: none;
 }
+.phone-links :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #058ed866;
+  background: var(--wash, #058ed80d);
+  border-radius: 8px;
+  color: inherit;
+  padding: 7px 10px;
+  font: 600 12px Inter;
+  min-height: 36px;
+}
+.phone-links svg {
+  width: 18px;
+  height: 18px;
+  color: #058ed8;
+}
+.phone-links :nth-child(3) {
+  border-color: #ff750099;
+}
+.phone-links :nth-child(3) svg {
+  color: #ff7500;
+}
+@media (width > 600px) {
+  .phone-browse {
+    display: block;
+    width: min(1200px, 92%);
+    margin: 20px auto 0;
+    color: #112d50;
+  }
+  .phone-browse .phone-cats {
+    display: none;
+  }
+  .phone-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+  .phone-links :is(a, button) {
+    padding: 10px 16px;
+    min-height: 44px;
+    font-size: 14px;
+    background: white;
+  }
+  .phone-links :is(a, button):is(:hover, :focus-visible) {
+    border-color: #058ed8;
+    box-shadow: 0 0 0 1px #058ed8;
+    text-decoration: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    .phone-links :is(a, button) {
+      background: #112d50;
+      color: white;
+    }
+  }
+}
 @media (max-width: 600px) {
   body.market:has(.phone-home) {
     --paper: white;
@@ -100,32 +158,8 @@
     justify-content: start;
     margin: 0 1vw 18px;
   }
-  .phone-links :is(a, button) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    border: 1px solid #058ed866;
-    background: var(--wash);
-    border-radius: 8px;
-    color: inherit;
-    padding: 7px 10px;
-    font: 600 12px Inter;
-    min-height: 36px;
-  }
   .phone-links .posting-shortcut {
     grid-column: 1 / -1;
-  }
-  .phone-links svg {
-    width: 18px;
-    height: 18px;
-    color: #058ed8;
-  }
-  .phone-links :nth-child(3) {
-    border-color: #ff750099;
-  }
-  .phone-links :nth-child(3) svg {
-    color: #ff7500;
   }
   .phone-cats,
   .phone-tabs {
