@@ -58,24 +58,35 @@ try {
   await page.waitForURL("**/listings?*");
   assert.equal(new URL(page.url()).searchParams.get("sub"), "Cars");
   assert.equal(new URL(page.url()).searchParams.get("category"), "vehicles");
-  for (const width of [1440, 768, 375]) {
+  for (const width of [1440, 1024, 768, 375]) {
     await page.setViewportSize({ width, height: 940 });
     await page.goto("/");
     await fits();
     await page.screenshot({ path: ".work/home" + width + ".png" });
+    if (width > 800) {
+      await page.hover("[data-dept=family]");
+      assert.ok(await page.isVisible("[data-menu=family]"));
+      await page.locator(".pick-toggle").press("Enter");
+      assert.ok(await page.isHidden("[data-menu=family]"));
+      assert.ok(await page.isVisible(".pick-menu"));
+      await page.click(".finder input");
+      assert.ok(await page.isHidden(".pick-menu"));
+      assert.ok(await page.isVisible("#nav"));
+      continue;
+    }
+    await page.click("#toggle");
+    assert.ok(await page.isVisible("#nav"));
+    await page.click("#search-toggle");
+    assert.equal(await page.getAttribute("#toggle", "aria-expanded"), "false");
+    assert.ok(await page.isHidden("#nav"));
+    await page.click(".finder input");
+    assert.ok(await page.isVisible(".finder"));
+    await page.click("#toggle");
+    assert.equal(await page.getAttribute("#search-toggle", "aria-expanded"), "false");
+    assert.ok(await page.isHidden(".finder"));
+    await page.locator("main").dispatchEvent("click");
+    assert.ok(await page.isHidden("#nav"));
   }
-  await page.click("#toggle");
-  assert.ok(await page.isVisible("#nav"));
-  await page.click("#search-toggle");
-  assert.equal(await page.getAttribute("#toggle", "aria-expanded"), "false");
-  assert.ok(await page.isHidden("#nav"));
-  await page.click(".finder input");
-  assert.ok(await page.isVisible(".finder"));
-  await page.click("#toggle");
-  assert.equal(await page.getAttribute("#search-toggle", "aria-expanded"), "false");
-  assert.ok(await page.isHidden(".finder"));
-  await page.locator("main").dispatchEvent("click");
-  assert.ok(await page.isHidden("#nav"));
   await page.click("#toggle");
   await page.click('nav a[href="/register"]');
   const fill = (k: string, v: string) =>

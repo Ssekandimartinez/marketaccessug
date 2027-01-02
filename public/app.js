@@ -1,5 +1,6 @@
 const find = (s, node = document) => node.querySelector(s);
 const searchToggle = find("#search-toggle");
+const compactHeader = matchMedia("(max-width:800px)");
 for (const button of [find("#toggle"), searchToggle]) {
   if (!button) continue;
   const panel = document.getElementById(button.getAttribute("aria-controls"));
@@ -7,6 +8,13 @@ for (const button of [find("#toggle"), searchToggle]) {
     panel.classList.toggle("open", open);
     button.setAttribute("aria-expanded", String(open));
   }
+  compactHeader.addEventListener("change", () => setOpen(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !panel.classList.contains("open")) return;
+    if (find(".pick-menu:not([hidden])", panel)) return;
+    setOpen(false);
+    button.focus();
+  });
   button.onclick = () => {
     const open = !panel.classList.contains("open");
     setOpen(open);
@@ -208,7 +216,10 @@ if (searchToggle) {
   const picker = find(".picker");
   const togglePicker = find(".pick-toggle");
   const choices = find(".pick-menu");
-  const mobilePicker = matchMedia("(max-width:800px)");
+  compactHeader.addEventListener("change", () => {
+    showPicker(false);
+    showDepartment();
+  });
   function showPicker(open) {
     choices.hidden = !open;
     togglePicker.setAttribute("aria-expanded", String(open));
@@ -267,7 +278,7 @@ if (searchToggle) {
       };
     item.onclick = () => {
       if (
-        mobilePicker.matches &&
+        compactHeader.matches &&
         slug &&
         !item.dataset.sub &&
         !item.hasAttribute("data-ready")
@@ -285,10 +296,12 @@ if (searchToggle) {
       togglePicker.focus();
     };
   }
-  document.addEventListener("pointerdown", (e) => {
+  function dismissMenus(e) {
     if (!picker.contains(e.target)) showPicker(false);
     if (!department.contains(e.target)) showDepartment();
-  });
+  }
+  document.addEventListener("pointerdown", dismissMenus);
+  document.addEventListener("click", dismissMenus, true);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (!choices.hidden) togglePicker.focus();
@@ -311,9 +324,11 @@ if (searchToggle) {
       } catch {}
     };
     find("button", welcome).onclick = closeWelcome;
-    document.addEventListener("pointerdown", (e) => {
+    function dismissWelcome(e) {
       if (!welcome.contains(e.target)) closeWelcome();
-    });
+    }
+    document.addEventListener("pointerdown", dismissWelcome);
+    document.addEventListener("click", dismissWelcome, true);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeWelcome();
     });
