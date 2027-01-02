@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 280" role="img" aria-label="Market Access UG — Buy, Sell, Promote">
 <view id="navy" viewBox="20 15 840 270"/>
+<view id="paper" viewBox="20 15 840 270"/>
 <style>
   #navy:target ~ text:first-of-type { fill: white; }
   #navy:target ~ g path:first-child { fill: #71ccff; }
-  #navy:target ~ path { display: none; }
-  #navy:target ~ text:last-of-type {
-    fill: white;
+  #navy:target ~ text:last-of-type { fill: white; }
+  view:target ~ path { display: none; }
+  view:target ~ text:last-of-type {
     font-size: 48px;
     font-style: normal;
     text-anchor: middle;

@@ -1,6 +1,26 @@
 .phone-home {
   display: none;
 }
+.market header .wrap > a:first-child {
+  min-width: 0;
+  flex: 0 1 clamp(200px, 58vw, 244px);
+}
+.market header .wrap .brand {
+  width: 100%;
+  aspect-ratio: 840 / 270;
+  transform: none;
+  content: url(/brand/market-access-header-logo.svg#paper);
+}
+@media (max-width: 800px) {
+  .market header .wrap {
+    height: auto;
+    padding-block: 6px;
+    gap: clamp(4px, 2vw, 16px);
+  }
+  .market header :is(#toggle, #search-toggle) {
+    flex: 0 0 44px;
+  }
+}
 @media (max-width: 600px) {
   body.market:has(.phone-home) {
     --paper: white;
@@ -16,18 +36,12 @@
   }
   .market header .wrap {
     background: transparent;
-    height: 84px;
-    gap: 4px;
   }
   .market header :is(#toggle, #search-toggle) {
     color: white;
     background: transparent;
   }
   .market header .wrap .brand {
-    transform: none;
-    object-position: center;
-    width: min(calc(96vw - 100px), 229.6px);
-    aspect-ratio: 840 / 270;
     content: url(/brand/market-access-header-logo.svg#navy);
   }
   .market :is(.welcome, .home-ad),
