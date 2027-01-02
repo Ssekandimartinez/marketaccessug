@@ -1,0 +1,280 @@
+.phone-home {
+  display: none;
+}
+@media (max-width: 600px) {
+  body.market:has(.phone-home) {
+    --paper: white;
+    --ink: #112d50;
+    --wash: #edf4fa;
+    --accent: #0674af;
+    background: var(--wash);
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .market header {
+    position: relative;
+    background: #112d50;
+  }
+  .market header .wrap {
+    background: transparent;
+  }
+  .market header :is(#toggle, #search-toggle) {
+    color: white;
+    background: transparent;
+  }
+  .market header .wrap .brand {
+    transform: none;
+    object-position: center;
+    width: 152px;
+    background: white;
+    border-radius: 8px;
+    padding: 5px;
+  }
+  .market :is(.welcome, .home-ad),
+  body #ask-market {
+    display: none;
+  }
+  .phone-home {
+    display: block;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .phone-prompt,
+  .phone-search {
+    background: #112d50;
+    color: white;
+    text-align: center;
+  }
+  .phone-prompt {
+    padding-top: 36px;
+    font-weight: 600;
+    font-size: 17px;
+  }
+  .phone-search {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    display: grid;
+    grid-template-columns: 34% 1fr;
+    gap: 8px;
+    padding: 14px 4vw 18px;
+    border-radius: 0 0 14px 14px;
+    margin: 0;
+  }
+  .phone-search input {
+    background: white;
+    color: #112d50;
+    border: none;
+    border-radius: 9px;
+    padding: 0 10px;
+    min-width: 0;
+    height: 44px;
+    font: 16px Inter;
+  }
+  .phone-search input[type="search"] {
+    padding-right: 40px;
+  }
+  .phone-search button {
+    position: absolute;
+    right: 4vw;
+    top: 14px;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    width: 40px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    color: #112d50;
+    border: 0;
+  }
+  #phone-feed strong {
+    color: inherit;
+    font: 650 18px Inter;
+  }
+  .phone-search button svg {
+    position: static;
+    margin: 0;
+    transform: none;
+  }
+  .phone-browse {
+    padding: 18px 3vw 28px;
+  }
+  .phone-links {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 8px;
+    justify-content: start;
+    margin: 0 1vw 18px;
+  }
+  .phone-links :is(a, button) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid #058ed866;
+    background: var(--wash);
+    border-radius: 8px;
+    color: inherit;
+    padding: 7px 10px;
+    font: 600 12px Inter;
+    min-height: 36px;
+  }
+  .phone-links svg {
+    width: 18px;
+    height: 18px;
+    color: #058ed8;
+  }
+  .phone-links :nth-child(3) {
+    border-color: #ff750099;
+  }
+  .phone-links :nth-child(3) svg {
+    color: #ff7500;
+  }
+  .phone-cats,
+  .phone-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    text-align: center;
+    gap: 16px 4px;
+  }
+  .phone-home a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .phone-cats a {
+    font: 450 clamp(11px, 3.2vw, 15px)/1.22 Inter;
+    overflow-wrap: anywhere;
+  }
+  .phone-cats i {
+    display: grid;
+    place-items: center;
+    width: min(15vw, 72px);
+    height: min(15vw, 72px);
+    grid-template: 100% / 100%;
+    background: var(--wash);
+    border-radius: 10px;
+    margin: 0 auto 6px;
+    color: #ff7500;
+  }
+  .phone-cats i :is(img, svg) {
+    width: 75%;
+    height: 75%;
+    object-fit: contain;
+  }
+  .phone-cats a:first-child i {
+    background: #ff7500;
+    color: white;
+  }
+  .phone-cats svg {
+    fill: currentColor;
+  }
+  .phone-cats a:first-child svg {
+    fill: none;
+    width: 60%;
+  }
+  .phone-tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 9px 0 calc(7px + env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 12px #112d5014;
+    font: 600 11px Inter;
+  }
+  .phone-tabs svg {
+    display: block;
+    margin: 0 auto 4px;
+    width: 22px;
+  }
+  .phone-tabs [aria-current] {
+    color: var(--accent);
+  }
+  .phone-tabs [aria-current] svg {
+    fill: currentColor;
+  }
+  #phone-feed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: transparent;
+    padding: 16px 4vw 10px;
+    scroll-margin-top: 76px;
+    font-size: 18px;
+  }
+  #phone-feed button {
+    background: var(--paper);
+    color: inherit;
+    border: 0;
+    width: 40px;
+    padding: 6px;
+    border-radius: 8px;
+  }
+  #phone-feed [aria-pressed="true"] {
+    background: #112d50;
+    color: white;
+  }
+  body.market main:has(.home-ad) {
+    padding-top: 0;
+    background: transparent;
+  }
+  body.market main .listing-grid.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.market.phone-list main .listing-grid.grid {
+    grid-template-columns: 1fr;
+  }
+  body.market.phone-list .listing-grid .ad-wrap .card {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+  }
+  body.market main .spread h2 {
+    font-size: 16px;
+    color: var(--ink);
+  }
+  body.market .listing-grid .ad-wrap .card img {
+    aspect-ratio: 3/4;
+    object-fit: cover;
+    border-radius: 10px 10px 0 0;
+  }
+  body.market .listing-grid .ad-wrap .card div {
+    display: flex;
+    flex-direction: column;
+    padding: 9px;
+  }
+  body.market .listing-grid .card div strong {
+    order: -1;
+    color: var(--accent);
+  }
+  @media (prefers-color-scheme: dark) {
+    body.market:has(.phone-home) {
+      --paper: #112d50;
+      --wash: #091c33;
+      --ink: white;
+      --accent: #71ccff;
+    }
+    body.market .listing-grid .ad-wrap,
+    body.market .listing-grid .ad-wrap .card {
+      background: var(--paper);
+      color: white;
+    }
+    body.market .listing-grid .ad-wrap .card div :is(h3, small, span, p, em) {
+      color: var(--ink);
+    }
+  }
+}
+@media (max-width: 600px) {
+  form.phone-search button {
+    margin: 0;
+    align-self: start;
+  }
+  body.market.phone-list .listing-grid .ad-wrap :is(.save-login, .demo-heart, .save-ad) {
+    top: auto;
+    bottom: 10px;
+    right: auto;
+    left: 8px;
+  }
+  body.market .listing-grid .ad-wrap .card div em {
+    background: var(--wash);
+    color: var(--ink);
+  }
+}

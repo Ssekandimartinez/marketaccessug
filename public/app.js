@@ -570,3 +570,12 @@ if (feedback) {
     }
   };
 }
+
+const feedView = find("#phone-feed button");
+if (feedView) {
+  feedView.onclick = () => {
+    const active = document.body.classList.toggle("phone-list");
+    feedView.setAttribute("aria-pressed", String(active));
+  };
+  find(".phone-links button").onclick = () => find("#ask-market").click();
+}
