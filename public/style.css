@@ -1599,7 +1599,7 @@ footer a:focus-visible {
   text-underline-offset: 4px;
 }
 .mobile-links a {
-  background: #091421;
+  background: #e1f3ff;
   width: min(155px, 100%);
   border-radius: 9px;
   margin-top: 12px;
