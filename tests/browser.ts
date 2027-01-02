@@ -81,9 +81,21 @@ try {
     assert.ok(await page.isHidden("#nav"));
     await page.click(".finder input");
     assert.ok(await page.isVisible(".finder"));
+    if (width <= 600) {
+      assert.ok(await page.isHidden(".phone-search"));
+      assert.ok(await page.isHidden(".phone-prompt"));
+      assert.equal(await page.locator(".finder input[name=q]").evaluate(
+        input => getComputedStyle(input).fontSize,
+      ), "16px");
+      await page.click(".pick-toggle");
+      await fits();
+      await page.locator(".pick-list [data-choice=vehicles]").click({ trial: true });
+      await page.click(".pick-toggle");
+    }
     await page.click("#toggle");
     assert.equal(await page.getAttribute("#search-toggle", "aria-expanded"), "false");
     assert.ok(await page.isHidden(".finder"));
+    if (width <= 600) assert.ok(await page.isVisible(".phone-search"));
     await page.locator("main").dispatchEvent("click");
     assert.ok(await page.isHidden("#nav"));
   }

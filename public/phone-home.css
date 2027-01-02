@@ -38,6 +38,9 @@
     color: var(--ink);
     background: var(--paper);
   }
+  body:has(.market-search.open) :is(.phone-prompt, .phone-search) {
+    display: none;
+  }
   .phone-prompt,
   .phone-search {
     background: #112d50;
@@ -52,7 +55,7 @@
   .phone-search {
     position: sticky;
     top: 0;
-    z-index: 25;
+    z-index: 4;
     display: grid;
     grid-template-columns: 34% 1fr;
     gap: 8px;

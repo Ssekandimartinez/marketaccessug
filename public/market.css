@@ -331,6 +331,20 @@ footer .footer-columns a:hover {
   }
 }
 @media (max-width: 800px) {
+  .market-search.open {
+    position: relative;
+    z-index: 5;
+  }
+  .market-search .finder input:not([type="checkbox"]) {
+    font-size: 16px;
+    background: transparent;
+  }
+  .market-search .finder label:first-child {
+    padding-left: 8px;
+  }
+  .market-search .finder button[type="submit"] {
+    min-height: 44px;
+  }
   body.market main .spread h2,
   .results-list .spread h2 {
     font-size: 21px;
