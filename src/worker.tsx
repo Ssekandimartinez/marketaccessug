@@ -123,9 +123,9 @@ app.all("*", async (c) => {
       sql`select 1 from media m where m.id=${key} and ready and (owner=${user?.id || null} or ${mod(user)} or exists(select from live where m.id=any(images) or avatar=m.id) or exists(select from users where avatar=m.id and visible and not blocked))`,
     );
     check(r, "Image unavailable.", 404);
-    const file = c.env.MEDIA
-      ? await c.env.MEDIA.get(key)
-      : (await q(sql`select encode(content,'base64') as data from media_files where id=${key}`))[0];
+    // A private bucket can be enabled while earlier photos still live in Neon.
+    const file = (await c.env.MEDIA?.get(key)) ??
+      (await q(sql`select encode(content,'base64') as data from media_files where id=${key}`))[0];
     check(file, "Image unavailable.", 404);
     const body = "data" in file
       ? Uint8Array.from(atob(file.data), ch => ch.charCodeAt(0))

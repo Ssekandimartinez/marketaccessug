@@ -88,19 +88,26 @@ async function compress(file) {
   )
     throw Error("Choose JPEG, WebP or PNG up to 10 MB.");
   const image = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(image.width * scale));
-  canvas.height = Math.max(1, Math.round(image.height * scale));
-  const ctx = canvas.getContext("2d", { alpha: false });
-  ctx.fillStyle = "white";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  image.close();
-  const blob = await new Promise((resolve) =>
-    canvas.toBlob(resolve, "image/webp", 0.8),
-  );
-  if (!blob || blob.type !== "image/webp" || blob.size > 1500000)
+  let blob;
+  try {
+    for (const [edge, quality] of [[1600, 0.8], [1280, 0.72], [960, 0.67], [720, 0.6]]) {
+      const scale = Math.min(1, edge / Math.max(image.width, image.height));
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const ctx = canvas.getContext("2d", { alpha: false });
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/webp", quality),
+      );
+      if (blob?.size && blob.size <= 240000) break;
+    }
+  } finally {
+    image.close();
+  }
+  if (!blob || blob.type !== "image/webp" || blob.size > 240000)
     throw Error("Unable to compress. Choose a smaller photo.");
   // Keep just the opaque VP8 frame. Some browsers also emit a color profile.
   const buf = await blob.arrayBuffer(),

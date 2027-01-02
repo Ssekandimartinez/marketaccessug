@@ -1,4 +1,20 @@
 # Deployment runbook
+## Photo capacity
+
+Apply db/014.sql once as migration owner after db/004.sql during low traffic.
+It initializes the byte counter from existing photos and serializes quota
+updates, including cascading deletes. Use ordinary inserts and deletes for
+maintenance. TRUNCATE bypasses the counter. Check usage as the owner with
+`select used_bytes, 200000000-used_bytes as remaining_bytes from photo_usage`.
+Plan the storage switch before 160 MB or sooner if total database space is low.
+The counter excludes database overhead, other tables and bucket objects.
+
+Keep using wrangler.free.jsonc until R2 billing is approved and the private
+bucket is provisioned. Then deploy wrangler.jsonc and verify both an old photo
+and a new upload. New uploads go to R2 and missing keys fall back to Neon after
+authorization. Existing photos stay in Neon. Keep the binding on rollback once
+bucket uploads exist or those photos will become inaccessible.
+
 ## Current hosted site
 
 For EgoSMS, complete identity verification under Settings → API Settings at https://comms.egosms.co/. Store the API username and API password as Cloudflare Worker secrets `EGOSMS_USERNAME` and `EGOSMS_PASSWORD`. Optionally set `EGOSMS_SENDER_ID` to an approved sender. Otherwise the provider uses its default. When both providers are configured, EgoSMS takes precedence. A failed request is never retried through another gateway. Check SMS credit and verify receipt on a phone you control before announcing availability.

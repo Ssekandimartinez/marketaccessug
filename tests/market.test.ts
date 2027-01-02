@@ -289,6 +289,21 @@ test("marketplace integration", async () => {
     assert.ok(listingHtml.includes("https://www.facebook.com/Demo.Shop"));
     assert.ok(!listingHtml.includes("_contact"));
     await req("/media/" + key);
+    // Simulate enabling R2 after a database-backed upload.
+    await pg.exec((await readFile("db/004.sql", "utf8")).replace("create extension if not exists pgcrypto;", ""));
+    await sql("insert into media_files values ($1,$2)", [key, img]);
+    await pg.exec(await readFile("db/014.sql", "utf8"));
+    const get = bindings.MEDIA.get;
+    bindings.MEDIA.get = async () => null;
+    assert.equal(await req("/media/" + key), img.toString());
+    bindings.MEDIA.get = get;
+    const usage = async () => Number((await sql("select used_bytes from photo_usage"))[0].used_bytes);
+    assert.equal(await usage(), img.length);
+    await sql("update photo_usage set used_bytes=200000000");
+    assert.equal((await sql("update media_files set content=content||content returning id")).length, 0);
+    await sql("update photo_usage set used_bytes=$1", [img.length]);
+    await sql("delete from media_files where id=$1", [key]);
+    assert.equal(await usage(), 0);
     await req("/api/event", { id, kind: "WhatsApp" }, 204);
     await req("/api/favorite", { id });
     await req("/api/report", { id, kind: "Other" });
