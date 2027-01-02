@@ -77,12 +77,17 @@ try {
       assert.equal(new Set(photos).size, count, "Each category should have its own photo");
       const sections = page.locator("footer details");
       const opened = page.locator("footer details[open]");
+      assert.equal(await sections.count(), 4);
+      assert.deepEqual(await page.locator(".footer-columns h3").allTextContents(), ["About us", "Support"]);
       assert.equal(await opened.count(), 0);
       await sections.first().locator("summary").click();
       assert.ok(await sections.first().locator("a").first().isVisible());
       await sections.last().locator("summary").press("Enter");
       assert.equal(await opened.count(), 1);
       assert.ok(await page.isVisible("#popular"));
+      for (const group of await page.locator(".footer-columns section").all()) {
+        assert.ok(await group.locator("a").first().isVisible());
+      }
       await page.setViewportSize({ width: 1024, height: 940 });
       await page.waitForSelector("footer details:not([open])", { state: "detached" });
       await page.setViewportSize({ width, height: 940 });

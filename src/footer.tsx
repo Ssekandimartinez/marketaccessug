@@ -219,16 +219,22 @@ export function Footer({ seller }: { seller: boolean }) {
     <footer>
       <div className="wrap">
         <div role="navigation" aria-label="Footer" className="footer-columns">
-          {Object.entries(groups).map(([name, items]) => (
-            <details key={name} open>
-              <summary>{name}</summary>
-              {items.filter(item => item.href !== "/mobile" && (seller || item.href !== "/dashboard")).map((item) => (
-                <a key={item.label} href={item.href}>
-                  {item.label}
-                </a>
-              ))}
-            </details>
-          ))}
+          {Object.entries(groups).map(([name, items]) => {
+            const links = items
+              .filter(item => item.href !== "/mobile" && (seller || item.href !== "/dashboard"))
+              .map(item => <a key={item.label} href={item.href}>{item.label}</a>);
+            return name === "About us" || name === "Support" ? (
+              <section key={name}>
+                <h3>{name}</h3>
+                {links}
+              </section>
+            ) : (
+              <details key={name} open>
+                <summary>{name}</summary>
+                {links}
+              </details>
+            );
+          })}
         </div>
         <details className="footer-searches" open>
           <summary>Popular searches</summary>
