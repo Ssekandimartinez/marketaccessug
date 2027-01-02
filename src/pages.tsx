@@ -22,6 +22,7 @@ import {
 
 } from "./core";
 import {
+  money,
   type Result,
   Categories,
   Hero,
@@ -95,6 +96,7 @@ export function Layout({
         <title>{full}</title>
         <meta name="description" content={desc} />
         <link rel="canonical" href={canonical} />
+        {image && <meta name="twitter:card" content="summary_large_image" />}
         <meta property="og:title" content={full} />
         <meta property="og:description" content={desc} />
         <meta property="og:url" content={canonical} />
@@ -264,6 +266,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
     );
     return {
       title: r.title,
+      description: money(r.price) + " - " + r.town,
       image: demoImages(r)[0],
       body: (
         <ListingDetail r={r} saved={saved} related={related} signedIn={!!user} url={url} category={cats.find(c=>c.slug===r.category)?.name || r.category} />
@@ -577,7 +580,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       : [];
     return {
       title: r.title,
-      description: r.description.slice(0, 150),
+      description: money(r.price) + " - " + r.description.slice(0, 150),
       image: "/media/" + r.images[0],
       body: (
         <ListingDetail r={r} others={others} related={related} signedIn={!!user} url={url} category={cats.find(c=>c.slug===r.category)?.name || r.category} own={user?.id===r.owner} saved={!!fav} reported={p.has("sent")} />

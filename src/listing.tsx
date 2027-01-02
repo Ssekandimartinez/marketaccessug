@@ -223,7 +223,21 @@ export function ListingDetail(props: Props) {
   const { r, related, signedIn, category, url, reported } = props;
   const seller = r.demo ? demoSeller(r) : null;
   const title = r.demo ? r.title.split(" - " + r.town)[0] : r.title;
-  const link = encodeURIComponent(url.origin + url.pathname);
+  const productUrl = url.origin + url.pathname;
+  const link = encodeURIComponent(productUrl);
+  const caption = title + " - " + money(r.price);
+  const message = encodeURIComponent(caption + "\n" + productUrl);
+  const photo = new URL(r.demo ? demoImages(r)[0] : "/media/" + r.images[0], url.origin).href;
+  const destinations = [
+    ["WhatsApp", "https://wa.me/?text=" + message],
+    ["Facebook", "https://www.facebook.com/sharer/sharer.php?u=" + link],
+    ["Telegram", "https://t.me/share/url?url=" + link + "&text=" + encodeURIComponent(caption)],
+    ["X (Twitter)", "https://twitter.com/intent/tweet?text=" + message],
+    ["LinkedIn", "https://www.linkedin.com/sharing/share-offsite/?url=" + link],
+    ["Pinterest", "https://www.pinterest.com/pin/create/button/?url=" + link + "&media=" + encodeURIComponent(photo) + "&description=" + encodeURIComponent(caption)],
+    ["SMS", "sms:?body=" + message],
+    ["Email", "mailto:?subject=" + encodeURIComponent(title) + "&body=" + message],
+  ];
   const query = new URLSearchParams({
     category: r.category,
     sub: r.sub,
@@ -305,25 +319,19 @@ export function ListingDetail(props: Props) {
             <details className="share-box">
               <summary>
                 <Share size={18} />
-                Share this ad
+                Share product
               </summary>
-              <div className="ad-share">
-                <a
-                  href={"https://www.facebook.com/sharer/sharer.php?u=" + link}
-                >
-                  Facebook
-                </a>
-                <a
-                  href={
-                    "mailto:?subject=" +
-                    encodeURIComponent(title) +
-                    "&body=" +
-                    link
-                  }
-                >
-                  Email
-                </a>
-                <a href={"https://wa.me/?text=" + link}>WhatsApp</a>
+              <div className="ad-share" data-url={productUrl} data-caption={caption}>
+                <button type="button" data-native hidden>More apps</button>
+                <button type="button" data-copy="link" hidden>Copy link</button>
+                {destinations.map(([label, href]) => (
+                  <a key={label} href={href} target={href.startsWith("https:") ? "_blank" : undefined} rel="noopener noreferrer">{label}</a>
+                ))}
+                <p>For Instagram, TikTok, Messenger or WhatsApp Business, choose the app if available or share manually.</p>
+                <button type="button" data-copy="caption" hidden>Copy caption</button>
+                <a href={photo} target="_blank" rel="noopener noreferrer">Open photo</a>
+                <span role="status" />
+                <textarea aria-label="Copy manually" readOnly hidden />
               </div>
             </details>
           </div>

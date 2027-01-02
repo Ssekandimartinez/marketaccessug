@@ -598,3 +598,43 @@ if (feedView) {
   };
   find(".phone-links button").onclick = () => find("#ask-market").click();
 }
+
+const productShare = find(".ad-share[data-url]");
+if (productShare) {
+  const { url, caption } = productShare.dataset;
+  const status = find('[role="status"]', productShare);
+  const manual = find("textarea", productShare);
+  const native = find("[data-native]", productShare);
+  const data = { title: document.title, text: caption, url };
+  if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+    native.hidden = false;
+    native.onclick = async () => {
+      manual.hidden = true;
+      status.textContent = "";
+      try {
+        await navigator.share(data);
+      } catch (error) {
+        if (error.name !== "AbortError")
+          status.textContent = "Couldn’t open sharing. Copy the link instead.";
+      }
+    };
+  }
+  for (const button of productShare.querySelectorAll("[data-copy]")) {
+    button.hidden = false;
+    button.onclick = async () => {
+      const linkOnly = button.dataset.copy === "link";
+      const text = linkOnly ? url : caption + "\n" + url;
+      manual.hidden = true;
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = linkOnly ? "Link copied." : "Caption and link copied.";
+      } catch {
+        status.textContent = "Select and copy the text below.";
+        manual.value = text;
+        manual.hidden = false;
+        manual.focus();
+        manual.select();
+      }
+    };
+  }
+}
