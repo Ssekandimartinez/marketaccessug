@@ -9,7 +9,7 @@ import { inbox } from "./inbox";
 import { ListingDetail } from "./listing";
 import { Footer, directory } from "./footer";
 import { sql } from "drizzle-orm";
-import { House, Bookmark, SquarePlus, MessageSquareText, Flame, CirclePlus, ShieldCheck, BriefcaseBusiness, BadgeHelp, List, Menu, UserRound, Heart, X, CircleCheck, Search } from "lucide-react";
+import { House, Bookmark, SquarePlus, MessageSquareText, ShieldCheck, BriefcaseBusiness, BadgeHelp, List, Menu, UserRound, Heart, X, CircleCheck, Search } from "lucide-react";
 import {
   type State,
   digest,
@@ -618,25 +618,16 @@ export function Specs({ r }: { r: Row }) {
 }
 
 
-const phoneIcons: Record<string, string> = {
-  property: "house", "home-living": "chair", vehicles: "automobile", fashion: "t-shirt",
-  jobs: "briefcase", electronics: "laptop", family: "teddy_bear", pets: "dog_face",
-  leisure: "camping", media: "books", tickets: "admission_tickets", services: "wrench",
-  swap: "wrapped_gift", lessons: "graduation_cap", agriculture: "potted_plant",
-  construction: "safety_vest", "beauty-care": "sunglasses", sports: "soccer_ball",
-  "office-business": "notebook",
-};
-
 function PhoneHome({ cats, user }: { cats: Row[]; user: State["user"] }) {
   return <>
     <div className="phone-home phone-prompt">What are you looking for?</div>
     <form className="phone-home phone-search" action="/listings" role="search">
-      <input name="location" aria-label="District or town in Uganda" placeholder="All Uganda" list="areas" />
+      <input name="location" aria-label="District or town" placeholder="District or town" list="areas" />
       <datalist id="areas">
         {["Kampala", "Wakiso", "Entebbe", "Jinja", "Mukono", "Gulu", "Mbarara"].map(area => <option key={area} value={area} />)}
       </datalist>
-      <input name="q" type="search" aria-label="Search listings" placeholder="I am looking for..." />
-      <button aria-label="Search listings"><Search size={20} /></button>
+      <input name="q" type="search" aria-label="Keyword" placeholder="What are you looking for?" />
+      <button aria-label="Find"><Search size={20} /></button>
     </form>
     <div className="phone-home phone-browse">
       <div className="phone-links">
@@ -645,24 +636,18 @@ function PhoneHome({ cats, user }: { cats: Row[]; user: State["user"] }) {
         <a href="/categories/jobs"><BriefcaseBusiness />Find a job</a>
         <a href="/safety"><ShieldCheck />Buying safely</a>
       </div>
-      <div className="phone-cats">
-        <a href="/post"><i><CirclePlus /></i>Post ad</a>
-        <a href="#phone-feed"><i><Flame /></i>Latest ads</a>
-        {cats.map(c => <a key={c.slug} href={"/discover/" + c.slug}>
-          <i><img alt="" src={"/departments/" + (phoneIcons[c.slug] || "shopping_bags") + ".webp"} /></i>{c.name}
-        </a>)}
-      </div>
+      <Categories cats={cats} phone />
     </div>
     <div className="phone-home" id="phone-feed">
-      <strong>Latest ads</strong>
+      <strong>Just arrived</strong>
       <button aria-label="List view" aria-pressed="false"><List size={20} /></button>
     </div>
     <div className="phone-home phone-tabs" role="navigation" aria-label="Marketplace">
       <a href="#top" aria-current="page"><House />Home</a>
-      <a href={user ? user.buyer_only ? "/favorites" : "/dashboard/favorites" : "/login"}><Bookmark />Saved</a>
-      <a href="/post"><SquarePlus />Sell</a>
-      <a href="/inbox"><MessageSquareText />Messages</a>
-      <a href={user ? user.buyer_only ? "/profile" : "/dashboard" : "/login"}><UserRound />Profile</a>
+      <a href={user ? user.buyer_only ? "/favorites" : "/dashboard/favorites" : "/login"}><Bookmark />Favorites</a>
+      <a href="/post"><SquarePlus />Advertise</a>
+      <a href="/inbox"><MessageSquareText />Inbox</a>
+      <a href={user ? user.buyer_only ? "/profile" : "/dashboard" : "/login"}><UserRound />Mine</a>
     </div>
   </>;
 }

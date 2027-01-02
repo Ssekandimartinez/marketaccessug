@@ -204,12 +204,14 @@ const icons: Record<string, typeof Laptop> = {
 export function Categories({
   cats,
   strip = false,
+  phone = false,
 }: {
   cats: Row[];
   strip?: boolean;
+  phone?: boolean;
 }) {
   return (
-    <div className="categories">
+    <div className={phone ? "phone-cats" : "categories"}>
       {cats.map((r) => {
         const Icon = icons[r.slug] || LayoutGrid;
         return (

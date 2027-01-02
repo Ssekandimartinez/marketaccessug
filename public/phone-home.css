@@ -156,21 +156,9 @@
     margin: 0 auto 6px;
     color: #ff7500;
   }
-  .phone-cats i :is(img, svg) {
-    width: 75%;
-    height: 75%;
-    object-fit: contain;
-  }
-  .phone-cats a:first-child i {
-    background: #ff7500;
-    color: white;
-  }
   .phone-cats svg {
-    fill: currentColor;
-  }
-  .phone-cats a:first-child svg {
-    fill: none;
     width: 60%;
+    height: 60%;
   }
   .phone-tabs {
     position: fixed;
@@ -179,7 +167,7 @@
     grid-template-columns: repeat(5, 1fr);
     padding: 9px 0 calc(7px + env(safe-area-inset-bottom));
     box-shadow: 0 -2px 12px #112d5014;
-    font: 600 11px Inter;
+    font: 600 clamp(10px, 3vw, 11px) Inter;
   }
   .phone-tabs svg {
     display: block;
