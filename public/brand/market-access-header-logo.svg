@@ -1,6 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 280" role="img" aria-label="Market Access UG — Buy, Sell, Promote">
-<view id="navy" viewBox="0 0 880 280"/>
-<style>#navy:target ~ text:last-of-type { fill: white; }</style>
+<view id="navy" viewBox="20 15 840 270"/>
+<style>
+  #navy:target ~ text:first-of-type { fill: white; }
+  #navy:target ~ g path:first-child { fill: #71ccff; }
+  #navy:target ~ path { display: none; }
+  #navy:target ~ text:last-of-type {
+    fill: white;
+    font-size: 48px;
+    font-style: normal;
+    text-anchor: middle;
+    transform: translateY(12px);
+  }
+</style>
 <g transform="translate(0,21) scale(.78)"><path d="M44 199 V53 H83 L134 122 L185 53 H222 V199 H183 V115 L134 180 L84 115 V199 Z" fill="#058ED8"/>
 <path d="M181 199 L252 53 H301 L371 199 H323 L276 102 L231 199 Z" fill="#FF7500"/>
 <path d="M168 207 Q258 101 397 78 Q296 116 215 207 Z" fill="#FF7500"/></g>

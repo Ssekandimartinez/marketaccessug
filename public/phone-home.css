@@ -16,6 +16,8 @@
   }
   .market header .wrap {
     background: transparent;
+    height: 84px;
+    gap: 4px;
   }
   .market header :is(#toggle, #search-toggle) {
     color: white;
@@ -24,8 +26,8 @@
   .market header .wrap .brand {
     transform: none;
     object-position: center;
-    width: min(46vw, 164px);
-    aspect-ratio: 880 / 280;
+    width: min(calc(96vw - 100px), 238px);
+    aspect-ratio: 840 / 270;
     content: url(/brand/market-access-header-logo.svg#navy);
   }
   .market :is(.welcome, .home-ad),
