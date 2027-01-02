@@ -62,6 +62,7 @@ try {
     await page.setViewportSize({ width, height: 940 });
     await page.goto("/");
     await fits();
+    assert.ok(await page.getByText("Discover great deals across Uganda.", { exact: true }).isVisible());
     await page.screenshot({ path: ".work/home" + width + ".png" });
     if (width <= 600) {
       const categories = page.locator(".phone-cats a");

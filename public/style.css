@@ -1982,6 +1982,23 @@ footer a:focus-visible {
   }
   .promo-photos { width: 180px; margin: auto; }
 }
+.home-tagline {
+  margin: 24px auto 16px;
+  color: var(--ink, var(--navy));
+  font-size: clamp(16px, 2vw, 22px);
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+}
+.home-tagline::after {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 2px;
+  background: var(--orange);
+}
 .market .browse-catalog {
   display:block;
   width:fit-content;

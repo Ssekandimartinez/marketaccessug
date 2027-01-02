@@ -317,6 +317,7 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
                 <Cards signedIn={!!user} rows={featured} />
               </section>
             )}
+            <p className="home-tagline">Discover great deals across Uganda.</p>
             {settings.demo && !recent.length ? (
               <Demo signedIn={!!user} />
             ) : (
