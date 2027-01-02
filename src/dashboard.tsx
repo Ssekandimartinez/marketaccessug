@@ -184,7 +184,8 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
         <strong>Social profiles (optional)</strong>
         <p>
           Add public links or @handles so buyers can see your products and work
-          and message you where messaging is available.
+          and message you where messaging is available. Links and enabled WhatsApp
+          numbers from active ads also appear on your public profile.
         </p>
         {platforms.map(([key, label]) => (
           <Field key={key} k={key} optional max={2048}

@@ -409,13 +409,13 @@ export function demoDescription(r: Row) {
     "Please mention “" + item + "” when you get in touch.";
 }
 
-export function ContactLinks({r}: {r: Row}) {
-  const contact = r.specs?._contact || {};
-  const number = contact.whatsapp ?? r.phone;
-  const message = "Hi, I saw your listing for " + r.title + " on Market Access UG. Is it still available?";
+export function ContactLinks({r, storefront = false}: {r: Row; storefront?: boolean}) {
+  const contact = storefront ? r.social : r.specs?._contact || {};
+  const number = storefront ? contact.whatsapp : contact.whatsapp ?? r.phone;
+  const message = storefront ? "Hi, I saw your profile on Market Access UG." : "Hi, I saw your listing for " + r.title + " on Market Access UG. Is it still available?";
   return (
     <div className="seller-links">
-      {number && <a className="chat-link" data-click="WhatsApp" data-ad={r.id}
+      {number && <a className="chat-link" data-click={storefront ? undefined : "WhatsApp"} data-ad={storefront ? undefined : r.id}
         href={"https://wa.me/" + number + "?text=" + encodeURIComponent(message)}
         target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> WhatsApp</a>}
       {platforms.map(([key, label]) => {

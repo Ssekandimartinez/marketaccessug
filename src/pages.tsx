@@ -546,6 +546,14 @@ export async function page(s: State, cats: Row[]): Promise<Result> {
       sql`select id,name,avatar,location,verification,kind,created,bio,phone from users where id=${id} and visible and not blocked`,
     );
     check(r && profile(r) === path, "Profile is private or unavailable.", 404);
+    const links = await q(sql`
+      select distinct on (c.key) c.key, c.value
+      from live l
+      cross join lateral jsonb_each(l.specs->'_contact') c
+      where l.owner=${id} and jsonb_typeof(c.value)='string' and c.value <> '""'::jsonb
+      order by c.key, l.published desc, l.id desc
+    `);
+    r.social = Object.fromEntries(links.map(({key, value}) => [key, value]));
     const listings = await search(q,new URLSearchParams({page:p.get("page")||"1"}),sql`owner=${id}`);
     return {
       title: r.name,

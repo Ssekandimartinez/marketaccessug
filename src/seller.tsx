@@ -22,7 +22,7 @@ import { MetricIcon } from "./metric-icon";
 } from "lucide-react";
 import type { Row } from "./core";
 import { ThemePicker, Spotlight } from "./dashboard-theme";
-import { Avatar, Verified, profile, date, Form, type Child } from "./ui";
+import { ContactLinks, Avatar, Verified, profile, date, Form, type Child } from "./ui";
 
 const icons: Record<string, LucideIcon> = {
   "": LayoutDashboard,
@@ -208,6 +208,7 @@ export function Storefront({
           )}
         </div>
         {r.bio && <p>{r.bio}</p>}
+        {r.social && <ContactLinks r={r} storefront />}
         {demo && (
           <p>
             Open a listing to test a private conversation as buyer and seller.

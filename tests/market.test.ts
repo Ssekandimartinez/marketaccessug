@@ -214,6 +214,7 @@ test("marketplace integration", async () => {
     await req("/api/save", { ...ad, images: "", intent: "draft" }, 403);
     await req("/api/save", { ...ad, intent: "draft", images: key });
     assert.match(await req("/dashboard"), /Seller account/);
+    assert.doesNotMatch(await req("/seller/" + u.id), /demo_shop|123456789/);
     await req("/api/save", ad);
     await req("/api/status", { id, status: "Active" }, 400);
     await req("/listing/" + id, undefined, 404);
@@ -325,6 +326,10 @@ test("marketplace integration", async () => {
     assert.doesNotMatch(await req("/inbox"),/after lunch/);
     cookie = admin;
     assert.match(await req(thread), /after lunch/);
+    const storefront = (await req("/seller/" + u.id)).split('class="store-body"')[1].split("</section>")[0];
+    for (const link of ["wa.me/256770000001", "tiktok.com/@demo_shop", "youtube.com/@demo-shop",
+      "instagram.com/demo_shop/", "facebook.com/Demo.Shop"]) assert.ok(storefront.includes(link), link);
+    assert.ok(!storefront.includes("data-ad="));
     const listingHtml = await req("/listing/" + id);
     assert.ok(listingHtml.includes("https://wa.me/256770000001"));
     assert.ok(listingHtml.includes("https://www.tiktok.com/@demo_shop"));

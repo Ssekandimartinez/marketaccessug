@@ -432,6 +432,10 @@
   font-size: 14px;
   gap: 8px 22px;
 }
+.store-body .seller-links:not(:empty) {
+  margin-top: 16px;
+  max-width: 650px;
+}
 .store-body p {
   max-width: 75ch;
   white-space: pre-line;
