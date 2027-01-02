@@ -26,7 +26,7 @@
   .market header .wrap .brand {
     transform: none;
     object-position: center;
-    width: min(calc(96vw - 100px), 238px);
+    width: min(calc(96vw - 100px), 229.6px);
     aspect-ratio: 840 / 270;
     content: url(/brand/market-access-header-logo.svg#navy);
   }
