@@ -74,6 +74,32 @@ function Photos({ keys, id }: { keys: string[]; id?: string }) {
     </div>
   );
 }
+function PostingGuide({ links = false }: { links?: boolean }) {
+  const steps = [
+    ["Choose a category", "Pick the closest match, then choose a subcategory."],
+    ["Describe your offer", "Use a specific title like \"Samsung Galaxy A14, 64 GB\". Mention what is included and any faults."],
+    ["Add specifications", "Select the condition. Fill in any details you know, such as storage or colour."],
+    ["Set a price", "Enter the amount in UGX, such as 350000. Choose Fixed or Negotiable."],
+    ["Upload photos", "Add 1 to 8 of your own photos. Show the whole item in daylight and take close-ups of any damage."],
+    ["Add your location", "Enter the district and town where buyers can find the item."],
+    ["Check your contact details", "Use a phone number you are happy to share publicly. You can hide WhatsApp."],
+    ["Preview and submit", "Choose Preview to check your ad, then Submit for review. Choose Save draft to finish later."],
+  ];
+  return (
+    <details className="posting-guide">
+      <summary>How to post an ad</summary>
+      <ol>
+        {steps.map(([title, tip], index) => (
+          <li key={title}>
+            {links ? <a href={`#ad-step-${index + 1}`}>{title}</a> : <strong>{title}</strong>}
+            <div>{tip}</div>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 async function editor({ q, url }: State, cats: Row[], u: Row) {
   const id = url.searchParams.get("id");
   const [r] =
@@ -96,7 +122,8 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
         Free for 30 days after approval. Editing removes an ad from public view
         until reviewed.
       </p>
-      <fieldset>
+      {!r && <PostingGuide links />}
+      <fieldset id="ad-step-1" tabIndex={-1}>
         <legend>1. Choose a category</legend>
         <Select k="category" items={cats} value={cat.slug} />
         {cats.map((x) => (
@@ -105,7 +132,7 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
           </div>
         ))}
       </fieldset>
-      <fieldset>
+      <fieldset id="ad-step-2" tabIndex={-1}>
         <legend>2. Describe your offer</legend>
         <Field
           k="title"
@@ -116,7 +143,7 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
         />
         <Field k="description" type="area" max={4000} value={r?.description} />
       </fieldset>
-      <fieldset>
+      <fieldset id="ad-step-3" tabIndex={-1}>
         <legend>3. Specifications</legend>
         <Select k="condition" items={conditions} value={r?.condition} />
         {cats.map((x) => (
@@ -133,7 +160,7 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
           </div>
         ))}
       </fieldset>
-      <fieldset>
+      <fieldset id="ad-step-4" tabIndex={-1}>
         <legend>4. Set a price</legend>
         <Field k="price" label="Price in UGX" type="number" value={r?.price} />
         <Select
@@ -142,16 +169,16 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
           value={r?.pricing}
         />
       </fieldset>
-      <fieldset>
+      <fieldset id="ad-step-5" tabIndex={-1}>
         <legend>5. Your own photos</legend>
         <Photos keys={r?.images || []} id={key} />
       </fieldset>
-      <fieldset>
+      <fieldset id="ad-step-6" tabIndex={-1}>
         <legend>6. Location</legend>
         <Field k="district" max={60} value={r?.district} />
         <Field k="town" max={60} value={r?.town} />
       </fieldset>
-      <fieldset>
+      <fieldset id="ad-step-7" tabIndex={-1}>
         <legend>7. Public contact</legend>
         <p>
           Buyers will see your name ({u.name}), profile image, number and
@@ -195,7 +222,7 @@ async function editor({ q, url }: State, cats: Row[], u: Row) {
           value={r?.specs?._contact?.facebook}
         />
       </fieldset>
-      <fieldset>
+      <fieldset id="ad-step-8" tabIndex={-1}>
         <legend>8. Preview and submit</legend>
         <button type="button" id="preview">
           Preview
@@ -223,6 +250,7 @@ export async function dashboard(
       title: "Start selling",
       body: <main className="narrow"><section className="panel">
         <h1>Start selling</h1>
+        <PostingGuide />
         {url.searchParams.has("verify") ? <Form a="verify-seller">
           <p>Enter the eight-digit code sent to {u.login}. It expires in 10 minutes.</p>
           <label>Seller code<input name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" /></label>

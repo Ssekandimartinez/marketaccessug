@@ -1004,3 +1004,22 @@ main.testing-survey { max-width: 680px; margin: 32px auto; }
   .listing-grid .demo-contact :is(summary, a) { overflow-wrap: anywhere; }
   .listing-grid .card strong { overflow-wrap: anywhere; }
 }
+
+.posting-guide {
+  margin-block: 1rem;
+  border: 1px solid #058ed8;
+  border-inline-start: 4px solid #ff7500;
+  border-radius: 12px;
+  background: #058ed80b;
+}
+.posting-guide summary {
+  padding: 14px 16px;
+  font-weight: 700;
+  color: inherit;
+}
+.posting-guide ol { margin: 0 16px 16px 0; padding-left: 40px }
+.posting-guide li + li { margin-top: 12px }
+.posting-guide li::marker { font-weight: 700 }
+.posting-guide a { color: inherit; text-decoration: underline; text-decoration-color: #058ed8; text-underline-offset: 3px }
+.editor fieldset[id^="ad-step-"] { scroll-margin-top: 130px }
+.editor fieldset:target { outline: 2px solid #058ed8 }

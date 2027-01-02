@@ -163,10 +163,15 @@ try {
   await page.reload();
   await page.locator("[name=audience]").waitFor();
   await page.goto("/post");
+  await page.locator(".posting-guide summary").click();
+  assert.equal(await page.locator(".posting-guide li").count(), 8);
   await page.getByRole("button", { name: "Send seller code" }).click();
   await fill("code", "12345678");
   await page.getByRole("button", { name: "Verify and continue" }).click();
   await page.locator("[name=title]").waitFor();
+  await page.locator(".posting-guide summary").click();
+  await page.locator(".posting-guide a").nth(4).click();
+  await page.locator("#ad-step-5:target input[type=file]").waitFor();
   await fits();
   await fill("title", "Item test");
   await fill("description", "Sample only");
