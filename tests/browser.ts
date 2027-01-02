@@ -65,6 +65,18 @@ try {
     await page.screenshot({ path: ".work/home" + width + ".png" });
   }
   await page.click("#toggle");
+  assert.ok(await page.isVisible("#nav"));
+  await page.click("#search-toggle");
+  assert.equal(await page.getAttribute("#toggle", "aria-expanded"), "false");
+  assert.ok(await page.isHidden("#nav"));
+  await page.click(".finder input");
+  assert.ok(await page.isVisible(".finder"));
+  await page.click("#toggle");
+  assert.equal(await page.getAttribute("#search-toggle", "aria-expanded"), "false");
+  assert.ok(await page.isHidden(".finder"));
+  await page.locator("main").dispatchEvent("click");
+  assert.ok(await page.isHidden("#nav"));
+  await page.click("#toggle");
   await page.click('nav a[href="/register"]');
   const fill = (k: string, v: string) =>
     page.fill('body [name="' + k + '"]', v);

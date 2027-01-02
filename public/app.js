@@ -1,10 +1,22 @@
 const find = (s, node = document) => node.querySelector(s);
-const toggle = find("#toggle");
-toggle.onclick = () =>
-  toggle.setAttribute(
-    "aria-expanded",
-    String(find("#nav").classList.toggle("open")),
-  );
+const searchToggle = find("#search-toggle");
+for (const button of [find("#toggle"), searchToggle]) {
+  if (!button) continue;
+  const panel = document.getElementById(button.getAttribute("aria-controls"));
+  function setOpen(open) {
+    panel.classList.toggle("open", open);
+    button.setAttribute("aria-expanded", String(open));
+  }
+  button.onclick = () => {
+    const open = !panel.classList.contains("open");
+    setOpen(open);
+    if (open && button === searchToggle) find(".finder input", panel).focus();
+  };
+  document.addEventListener("click", (e) => {
+    if (!panel.classList.contains("open") || button.contains(e.target)) return;
+    if (!panel.contains(e.target) || e.target.closest("a")) setOpen(false);
+  }, true);
+}
 if (find("[name=token]")) {
   find("[name=token]").value = location.hash.slice(1);
   history.replaceState(null, "", "/reset");
@@ -176,13 +188,7 @@ for (const box of document.querySelectorAll("[data-upload-ad]")) {
   };
 }
 
-const searchToggle = find("#search-toggle");
 if (searchToggle) {
-  searchToggle.onclick = () => {
-    const open = find("#market-search").classList.toggle("open");
-    searchToggle.setAttribute("aria-expanded", String(open));
-    if (open) find(".finder input").focus();
-  };
   const finder = find(".finder");
   const area = find("[name=location]", finder);
   const scope = find("#scope");
