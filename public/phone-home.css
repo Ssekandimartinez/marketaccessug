@@ -24,10 +24,9 @@
   .market header .wrap .brand {
     transform: none;
     object-position: center;
-    width: 152px;
-    background: white;
-    border-radius: 8px;
-    padding: 5px;
+    width: min(46vw, 164px);
+    aspect-ratio: 880 / 280;
+    content: url(/brand/market-access-header-logo.svg#navy);
   }
   .market :is(.welcome, .home-ad),
   body #ask-market {
