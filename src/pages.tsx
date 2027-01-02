@@ -622,7 +622,7 @@ function PhoneHome({ cats, user }: { cats: Row[]; user: State["user"] }) {
       <datalist id="areas">
         {["Kampala", "Wakiso", "Entebbe", "Jinja", "Mukono", "Gulu", "Mbarara"].map(area => <option key={area} value={area} />)}
       </datalist>
-      <input name="q" type="search" aria-label="Keyword" placeholder="What are you looking for?" />
+      <input name="q" type="search" aria-label="Keyword" placeholder="Search" />
       <button aria-label="Find"><Search size={20} /></button>
     </form>
     <p className="home-tagline">Discover great deals across Uganda.</p>

@@ -58,8 +58,8 @@ try {
   await page.waitForURL("**/listings?*");
   assert.equal(new URL(page.url()).searchParams.get("sub"), "Cars");
   assert.equal(new URL(page.url()).searchParams.get("category"), "vehicles");
-  for (const width of [1440, 1024, 768, 375]) {
-    await page.setViewportSize({ width, height: 940 });
+  for (const width of [1440, 1024, 801, 768, 601, 568, 320, 375]) {
+    await page.setViewportSize({ width, height: width === 568 ? 320 : 940 });
     await page.goto("/");
     await fits();
     const tagline = await page.getByText("Discover great deals across Uganda.", { exact: true }).boundingBox();
@@ -181,7 +181,15 @@ try {
   await page.click("#preview");
   await page.click("button.orange");
   await page.waitForURL("**/dashboard/listings");
-  await fits();
+  for (const width of [1280, 930, 768, 320, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    await fits();
+    await page.waitForFunction(() => {
+      const tab = document.querySelector('.seller-menu [aria-current="page"]');
+      const bounds = tab?.getBoundingClientRect();
+      return bounds && bounds.left >= 0 && bounds.right <= innerWidth;
+    });
+  }
   assert.match(await page.innerText("main"), /Pending/);
   await page.goto("/");
   await page.click("#search-toggle");

@@ -143,6 +143,19 @@
     font: 450 clamp(11px, 3.2vw, 15px)/1.22 Inter;
     overflow-wrap: anywhere;
   }
+  @media (max-width: 359px) {
+    .phone-cats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-height: 450px) {
+    .phone-search {
+      position: relative;
+    }
+    .phone-prompt {
+      padding-top: 12px;
+    }
+  }
   .phone-cats i {
     display: grid;
     place-items: center;

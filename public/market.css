@@ -330,6 +330,38 @@ footer .footer-columns a:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@media (min-width: 801px) and (max-width: 1000px) {
+  .market-search > .wrap {
+    height: auto;
+    padding-block: 12px;
+  }
+  .market-search .finder {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 8px;
+    border-radius: 16px;
+  }
+  .market-search .finder label:first-child {
+    grid-column: span 2;
+  }
+  .market-search .finder .picker {
+    position: static;
+    min-width: 165px;
+  }
+  .market-search .pick-menu {
+    top: 100%;
+  }
+  .market-search .finder label:nth-child(3) {
+    padding-left: 0;
+    border: 0;
+  }
+}
+@media (max-width: 400px) {
+  .market-search .finder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 800px) {
   .market-search.open {
     position: relative;
@@ -338,6 +370,9 @@ footer .footer-columns a:hover {
   .market-search .finder input:not([type="checkbox"]) {
     font-size: 16px;
     background: transparent;
+  }
+  .market-search .finder label {
+    min-height: 44px;
   }
   .market-search .finder label:first-child {
     padding-left: 8px;

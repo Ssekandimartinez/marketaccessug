@@ -499,14 +499,16 @@ if (previewChat) {
   });
 }
 
-const sellerMenu = document.querySelector('.seller-menu [role="navigation"]');
-if (sellerMenu) {
-  const current = sellerMenu.querySelector('[aria-current="page"]');
-  if (current && sellerMenu.scrollWidth > sellerMenu.clientWidth) {
-    sellerMenu.scrollLeft = current.getBoundingClientRect().left -
-      sellerMenu.getBoundingClientRect().left -
-      (sellerMenu.clientWidth - current.offsetWidth) / 2;
-  }
+for (const menu of document.querySelectorAll('.seller-menu [role="navigation"], .rail-links')) {
+  const current = menu.querySelector('[aria-current="page"]');
+  if (!current) continue;
+  const observer = new ResizeObserver(() => {
+    if (menu.scrollWidth <= menu.clientWidth) return;
+    const tab = current.getBoundingClientRect();
+    const bounds = menu.getBoundingClientRect();
+    menu.scrollLeft += tab.left - bounds.left - (bounds.width - tab.width) / 2;
+  });
+  observer.observe(menu);
 }
 for (const button of document.querySelectorAll(".password-toggle")) {
   const input = button.parentElement.querySelector("input");
