@@ -258,7 +258,7 @@ export function Hero({
               name="q"
               defaultValue={params.get("q") || ""}
               aria-label="Keyword"
-              data-sellers="" autoComplete="off" placeholder="Search ads, sellers or businesses"
+              data-sellers="" autoComplete="off" placeholder="What are you looking for?"
             />
           </label>
           <Picker cats={cats} params={params} />
