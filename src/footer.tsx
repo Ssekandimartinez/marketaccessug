@@ -222,22 +222,11 @@ export function Footer({ seller }: { seller: boolean }) {
           {Object.entries(groups).map(([name, items]) => (
             <div key={name}>
               <h3>{name}</h3>
-              {items.filter(item => seller || item.href !== "/dashboard").map((item) => (
+              {items.filter(item => item.href !== "/mobile" && (seller || item.href !== "/dashboard")).map((item) => (
                 <a key={item.label} href={item.href}>
                   {item.label}
                 </a>
               ))}
-              {name === "Hot links" && (
-                <div className="mobile-links">
-                  <h3>Our apps</h3>
-                  {["iPhone", "Android"].map((os) => (
-                    <a key={os} href={"/mobile#" + os}>
-                      <small>Add to home screen</small>
-                      {os}
-                    </a>
-                  ))}
-                </div>
-              )}
             </div>
           ))}
         </div>
